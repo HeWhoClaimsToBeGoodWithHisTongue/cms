@@ -105,7 +105,7 @@ function ReminderRow({ reminder, onNavigate }: { reminder: ReminderWithPerson; o
 		<li className={cn('flex gap-3 px-4 py-2.5', busy && 'opacity-50')}>
 			{reminder.personName ? (
 				<a href={`/people/${reminder.personId}`} onClick={onNavigate} className="shrink-0 rounded-full">
-					<PersonAvatar name={reminder.personName} photoKey={reminder.personPhotoKey} size="sm" />
+					<PersonAvatar name={reminder.personName} photoKey={reminder.personPhotoKey} stage={reminder.personStage ?? undefined} size="sm" />
 				</a>
 			) : (
 				<span className="bg-muted text-muted-foreground grid size-8 shrink-0 place-items-center rounded-full">

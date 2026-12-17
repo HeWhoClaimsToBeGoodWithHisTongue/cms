@@ -39,7 +39,8 @@ export function stageTone(stage: string): Tone {
 	return stageMeta(stage).tone;
 }
 
-const COVER_TONES: Tone[] = ['tomato', 'teal', 'mustard', 'ink', 'claret'];
+// The contract's five stocks. Claret and ash belong to the Ended and Ghosted stages only.
+const COVER_TONES: Tone[] = ['tomato', 'teal', 'mustard', 'ink', 'kraft'];
 
 /** A stable cover stock for a date, so the same matchbook always prints the same colour. */
 export function coverTone(seed: string): Tone {

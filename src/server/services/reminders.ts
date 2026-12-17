@@ -8,6 +8,7 @@ const pending = and(isNull(reminders.firedAt), isNull(reminders.dismissedAt));
 export type ReminderWithPerson = typeof reminders.$inferSelect & {
 	personName: string | null;
 	personPhotoKey: string | null;
+	personStage: Person['stage'] | null;
 };
 
 const withPerson = {
@@ -22,6 +23,7 @@ const withPerson = {
 	createdAt: reminders.createdAt,
 	personName: people.name,
 	personPhotoKey: people.photoKey,
+	personStage: people.stage,
 };
 
 /** Fired-but-undismissed reminders (the inbox), plus pending ones due in the next week. */

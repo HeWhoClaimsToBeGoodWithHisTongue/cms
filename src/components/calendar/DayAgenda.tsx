@@ -152,7 +152,7 @@ function ReminderRow({ reminder }: { reminder: ReminderWithPerson }) {
 					aria-label={`Open ${reminder.personName}`}
 					className="-m-1 shrink-0 rounded-full p-1"
 				>
-					<PersonAvatar name={reminder.personName} photoKey={reminder.personPhotoKey} size="sm" />
+					<PersonAvatar name={reminder.personName} photoKey={reminder.personPhotoKey} stage={reminder.personStage ?? undefined} size="sm" />
 				</a>
 			) : (
 				<span className="bg-muted text-muted-foreground grid size-8 shrink-0 place-items-center rounded-full">

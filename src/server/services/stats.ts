@@ -17,7 +17,7 @@ export type Stats = {
 	bySource: { source: Source; count: number; reachedDating: number }[];
 	funnel: { stage: Stage; count: number }[];
 	monthly: { month: string; dates: number; avgRating: number | null }[];
-	topRated: { id: string; name: string; photoKey: string | null; avgRating: number; dates: number }[];
+	topRated: { id: string; name: string; photoKey: string | null; stage: Stage; avgRating: number; dates: number }[];
 };
 
 const DATING_RANK = STAGES.find((s) => s.id === 'dating')!.rank;
@@ -73,8 +73,8 @@ export async function computeStats(db: Db, tzOffsetMinutes: number, now = Date.n
 			where status = 'done' and starts_at >= ${now - 366 * 86_400_000}
 			group by month order by month
 		`),
-		db.all<{ id: string; name: string; photoKey: string | null; avgRating: number; dates: number }>(sql`
-			select p.id, p.name, p.photo_key as photoKey, round(avg(o.rating), 2) as avgRating, count(*) as dates
+		db.all<{ id: string; name: string; photoKey: string | null; stage: Stage; avgRating: number; dates: number }>(sql`
+			select p.id, p.name, p.photo_key as photoKey, p.stage as stage, round(avg(o.rating), 2) as avgRating, count(*) as dates
 			from outings o join people p on p.id = o.person_id
 			where o.status = 'done' and o.rating is not null and p.archived_at is null
 			group by p.id order by avgRating desc, dates desc limit 5

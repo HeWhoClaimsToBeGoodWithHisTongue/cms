@@ -272,7 +272,7 @@ function People() {
 											<span className="truncate font-semibold">{p.name}</span>
 										</span>
 										<span className="text-muted-foreground block truncate text-sm">
-											{stageMeta(p.stage).label} · {p.nextDate ? `next date ${dayLabel(p.nextDate).toLowerCase()}` : sourceLabel(p.source)}
+											{stageMeta(p.stage).label} · {p.nextDate ? `Next date ${dayLabel(p.nextDate)}` : sourceLabel(p.source)}
 										</span>
 									</span>
 									<span

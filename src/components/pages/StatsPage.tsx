@@ -394,7 +394,7 @@ function BestDates({ stats }: { stats: Stats }) {
 					{stats.topRated.map((p) => (
 						<li key={p.id}>
 							<a href={`/people/${p.id}`} className="hover:bg-muted/60 -mx-2 flex items-center gap-3 rounded-md px-2 py-2 transition-colors">
-								<PersonAvatar name={p.name} photoKey={p.photoKey} size="sm" stage="dating" />
+								<PersonAvatar name={p.name} photoKey={p.photoKey} size="sm" stage={p.stage} />
 								<span className="min-w-0 flex-1 truncate font-medium">{p.name}</span>
 								<MatchRating value={Math.round(p.avgRating)} matchClassName="h-4 w-1.5" />
 								<span className="text-muted-foreground w-24 text-right text-sm tabular">
