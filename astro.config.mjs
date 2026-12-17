@@ -12,6 +12,7 @@ export default defineConfig({
 		imageService: 'passthrough',
 	}),
 	integrations: [react()],
+	devToolbar: { enabled: false },
 	security: {
 		checkOrigin: true,
 	},

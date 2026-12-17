@@ -32,6 +32,20 @@ export async function listOutingsInRange(db: Db, from: number, to: number): Prom
 		.orderBy(asc(outings.startsAt));
 }
 
+/**
+ * Planned dates from three days ago onwards. Recent ones that have passed but are
+ * still "planned" are the ones waiting to be rated.
+ */
+export async function listUpcomingOutings(db: Db, now = Date.now(), limit = 30): Promise<OutingWithPerson[]> {
+	return db
+		.select(withPerson)
+		.from(outings)
+		.innerJoin(people, eq(people.id, outings.personId))
+		.where(and(eq(outings.status, 'planned'), gte(outings.startsAt, now - 3 * 86_400_000)))
+		.orderBy(asc(outings.startsAt))
+		.limit(limit);
+}
+
 export async function listRecentOutings(db: Db, limit = 8): Promise<OutingWithPerson[]> {
 	return db
 		.select(withPerson)

@@ -137,6 +137,9 @@ export const server = {
 		recent: defineAction({
 			handler: () => outings.listRecentOutings(getDb()),
 		}),
+		upcoming: defineAction({
+			handler: () => outings.listUpcomingOutings(getDb()),
+		}),
 		create: defineAction({
 			input: outingInput,
 			handler: async (input, context) => {

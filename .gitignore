@@ -30,3 +30,6 @@ worker-configuration.d.ts
 .cloudflare/
 .dev.vars
 .secrets
+
+# Impeccable runtime cache
+.impeccable/hook.cache.json

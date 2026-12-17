@@ -1,13 +1,17 @@
 // Shared domain vocabulary used by both the server and the UI.
 
+/** Matchbook stocks; each has a paired ink that passes WCAG AA (see global.css). */
+export const TONES = ['tomato', 'teal', 'mustard', 'kraft', 'ash', 'claret', 'ink'] as const;
+export type Tone = (typeof TONES)[number];
+
 export const STAGES = [
-	{ id: 'matched', label: 'Matched', rank: 0, tone: 'sky' },
-	{ id: 'talking', label: 'Talking', rank: 1, tone: 'violet' },
-	{ id: 'dating', label: 'Dating', rank: 2, tone: 'rose' },
-	{ id: 'exclusive', label: 'Exclusive', rank: 3, tone: 'emerald' },
-	{ id: 'ghosted', label: 'Ghosted', rank: -1, tone: 'zinc' },
-	{ id: 'ended', label: 'Ended', rank: -1, tone: 'amber' },
-] as const;
+	{ id: 'matched', label: 'Matched', rank: 0, tone: 'kraft', blurb: 'Matched, not much said yet' },
+	{ id: 'talking', label: 'Talking', rank: 1, tone: 'teal', blurb: 'Texting, no date yet' },
+	{ id: 'dating', label: 'Dating', rank: 2, tone: 'tomato', blurb: 'Been on a date or few' },
+	{ id: 'exclusive', label: 'Exclusive', rank: 3, tone: 'mustard', blurb: 'Off the market, together' },
+	{ id: 'ghosted', label: 'Ghosted', rank: -1, tone: 'ash', blurb: 'Went quiet' },
+	{ id: 'ended', label: 'Ended', rank: -1, tone: 'claret', blurb: 'Called it, kindly' },
+] as const satisfies readonly { id: string; label: string; rank: number; tone: Tone; blurb: string }[];
 
 export type Stage = (typeof STAGES)[number]['id'];
 export const STAGE_IDS = STAGES.map((s) => s.id) as [Stage, ...Stage[]];

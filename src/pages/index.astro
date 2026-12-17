@@ -1,7 +1,29 @@
 ---
+import TodayPage from '../components/pages/TodayPage';
+import AppFallback from '../components/shell/AppFallback.astro';
 import Layout from '../layouts/Layout.astro';
+import { keys } from '../lib/client/query';
+import { prefetch } from '../server/prefetch';
+import { listRecentOutings, listUpcomingOutings } from '../server/services/outings';
+import { listPeople } from '../server/services/people';
+import { listActiveReminders } from '../server/services/reminders';
+
+const state = await prefetch(async (client, db) => {
+	const [people, upcoming, recent, reminders] = await Promise.all([
+		listPeople(db),
+		listUpcomingOutings(db),
+		listRecentOutings(db),
+		listActiveReminders(db),
+	]);
+	client.setQueryData(keys.people, people);
+	client.setQueryData(keys.upcomingOutings, upcoming);
+	client.setQueryData(keys.recentOutings, recent);
+	client.setQueryData(keys.activeReminders, reminders);
+});
 ---
 
-<Layout title="Dashboard">
-	<main class="p-8">Dashboard coming up.</main>
+<Layout title="Today">
+	<TodayPage client:only="react" state={state}>
+		<AppFallback slot="fallback" />
+	</TodayPage>
 </Layout>

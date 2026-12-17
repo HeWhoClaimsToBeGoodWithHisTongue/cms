@@ -1,6 +1,7 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import { loginThrottle, passwordConfigured, passwordMatches, safeNext } from '../server/auth';
+import { hub } from '../server/live';
 
 const next = safeNext(Astro.url.searchParams.get('next'));
 let error: string | null = null;
@@ -21,6 +22,8 @@ if (Astro.request.method === 'POST') {
 		await throttle.reset();
 		await Astro.session?.regenerate();
 		Astro.session?.set('authed', true);
+		// Re-arm the reminder alarm (covers data loaded outside the app, like the seed script).
+		Astro.locals.cfContext.waitUntil(hub(Astro.locals.cfContext).reschedule());
 		return Astro.redirect(next, 303);
 	} else {
 		await throttle.fail();
