@@ -33,8 +33,10 @@ export function dayLabel(ms: number, now = Date.now()) {
 	if (isToday(ms)) return new Date(ms).getHours() >= 17 ? 'Tonight' : 'Today';
 	if (isTomorrow(ms)) return 'Tomorrow';
 	const diff = differenceInCalendarDays(ms, now);
+	if (diff === -1) return 'Yesterday';
 	if (diff > 0 && diff < 7) return format(ms, 'EEEE');
-	return format(ms, diff < 0 && diff > -7 ? "EEEE" : 'EEE d MMM');
+	if (diff < 0 && diff > -7) return `Last ${format(ms, 'EEEE')}`;
+	return format(ms, 'EEE d MMM');
 }
 
 export function whenLabel(ms: number, now = Date.now()) {

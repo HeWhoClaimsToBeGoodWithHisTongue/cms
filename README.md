@@ -49,6 +49,7 @@ Useful scripts:
 | --- | --- |
 | `npm run check` | Type-check Astro, TypeScript and React |
 | `npm run build` | Production build |
+| `npm run preview` | Run the production build locally. It uses production bindings, so it gets its own empty local D1 database; use `npm run dev` day to day |
 | `npm run db:generate` | Generate a migration after editing `src/server/db/schema.ts` |
 | `npm run generate-types` | Regenerate binding types into `.cloudflare/types` |
 

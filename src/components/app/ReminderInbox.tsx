@@ -28,7 +28,7 @@ export function ReminderInbox({ tone }: { tone: 'shell' | 'page' }) {
 					className={cn(
 						'relative',
 						tone === 'shell'
-							? 'text-shell-foreground hover:bg-white/10 hover:text-shell-foreground'
+							? 'text-shell-foreground hover:text-shell-foreground aria-expanded:text-shell-foreground hover:bg-white/10 aria-expanded:bg-white/15'
 							: 'border-border border bg-card',
 					)}
 					aria-label={count ? `Reminders, ${count} need you` : 'Reminders'}
