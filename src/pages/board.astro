@@ -1,0 +1,18 @@
+---
+import BoardPage from '../components/pages/BoardPage';
+import AppFallback from '../components/shell/AppFallback.astro';
+import Layout from '../layouts/Layout.astro';
+import { keys } from '../lib/client/query';
+import { prefetch } from '../server/prefetch';
+import { listPeople } from '../server/services/people';
+
+const state = await prefetch(async (client, db) => {
+	client.setQueryData(keys.people, await listPeople(db));
+});
+---
+
+<Layout title="Board">
+	<BoardPage client:only="react" state={state}>
+		<AppFallback slot="fallback" />
+	</BoardPage>
+</Layout>

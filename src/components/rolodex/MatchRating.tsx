@@ -4,8 +4,8 @@ import { cn } from '@/lib/utils';
 function Match({ struck, className }: { struck: boolean; className?: string }) {
 	return (
 		<svg viewBox="0 0 8 24" className={cn('h-5 w-[7px] shrink-0', className)} aria-hidden>
-			<rect x="2" y="7" width="4" height="17" rx="1" className={struck ? 'fill-[#5b4a3c]' : 'fill-kraft'} />
-			<rect x="0.5" y="0.5" width="7" height="9" rx="3.5" className={struck ? 'fill-[#2a2220]' : 'fill-tomato'} />
+			<rect x="2" y="7" width="4" height="17" rx="1" className={struck ? 'fill-[#5b4a3c] dark:fill-[#7d6a59]' : 'fill-kraft'} />
+			<rect x="0.5" y="0.5" width="7" height="9" rx="3.5" className={struck ? 'fill-[#2a2220] dark:fill-[#a8968a]' : 'fill-tomato'} />
 			{struck && <path d="M2.5 3.5 Q4 1.5 5.5 3.5" className="fill-none stroke-[#6b5a4a]" strokeWidth="0.8" />}
 		</svg>
 	);
