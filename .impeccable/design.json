@@ -1,0 +1,916 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-17T12:30:00+00:00",
+  "title": "Design System: Rolodex",
+  "extensions": {
+    "colorMeta": {
+      "shell-oxblood": {
+        "role": "primary",
+        "displayName": "Oxblood",
+        "canonical": "oklch(29.3% 0.073 19)",
+        "tonalRamp": [
+          "oklch(15% 0.028 19)",
+          "oklch(25% 0.047 19)",
+          "oklch(35% 0.065 19)",
+          "oklch(48% 0.073 19)",
+          "oklch(60% 0.073 19)",
+          "oklch(72% 0.071 19)",
+          "oklch(84% 0.048 19)",
+          "oklch(95% 0.028 19)"
+        ]
+      },
+      "shell-oxblood-night": {
+        "role": "primary",
+        "displayName": "Night Oxblood",
+        "canonical": "oklch(25.2% 0.060 18)",
+        "tonalRamp": [
+          "oklch(15% 0.023 18)",
+          "oklch(25% 0.038 18)",
+          "oklch(35% 0.054 18)",
+          "oklch(48% 0.060 18)",
+          "oklch(60% 0.060 18)",
+          "oklch(72% 0.058 18)",
+          "oklch(84% 0.040 18)",
+          "oklch(95% 0.023 18)"
+        ]
+      },
+      "shell-raised": {
+        "role": "primary",
+        "displayName": "Raised Oxblood",
+        "canonical": "oklch(34.6% 0.085 18)",
+        "tonalRamp": [
+          "oklch(15% 0.032 18)",
+          "oklch(25% 0.054 18)",
+          "oklch(35% 0.076 18)",
+          "oklch(48% 0.085 18)",
+          "oklch(60% 0.085 18)",
+          "oklch(72% 0.082 18)",
+          "oklch(84% 0.056 18)",
+          "oklch(95% 0.032 18)"
+        ]
+      },
+      "shell-cream": {
+        "role": "primary",
+        "displayName": "Shell Cream",
+        "canonical": "oklch(95.4% 0.013 82)",
+        "tonalRamp": [
+          "oklch(15% 0.005 82)",
+          "oklch(25% 0.008 82)",
+          "oklch(35% 0.012 82)",
+          "oklch(48% 0.013 82)",
+          "oklch(60% 0.013 82)",
+          "oklch(72% 0.013 82)",
+          "oklch(84% 0.009 82)",
+          "oklch(95% 0.005 82)"
+        ]
+      },
+      "shell-dusk": {
+        "role": "primary",
+        "displayName": "Dusk Rose",
+        "canonical": "oklch(76.1% 0.039 32)",
+        "tonalRamp": [
+          "oklch(15% 0.015 32)",
+          "oklch(25% 0.025 32)",
+          "oklch(35% 0.035 32)",
+          "oklch(48% 0.039 32)",
+          "oklch(60% 0.039 32)",
+          "oklch(72% 0.038 32)",
+          "oklch(84% 0.026 32)",
+          "oklch(95% 0.015 32)"
+        ]
+      },
+      "bone-ground": {
+        "role": "neutral",
+        "displayName": "Bone",
+        "canonical": "oklch(94.5% 0.015 81)",
+        "tonalRamp": [
+          "oklch(15% 0.006 81)",
+          "oklch(25% 0.009 81)",
+          "oklch(35% 0.013 81)",
+          "oklch(48% 0.015 81)",
+          "oklch(60% 0.015 81)",
+          "oklch(72% 0.014 81)",
+          "oklch(84% 0.010 81)",
+          "oklch(95% 0.006 81)"
+        ]
+      },
+      "paper-card": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "oklch(98.0% 0.007 81)",
+        "tonalRamp": [
+          "oklch(15% 0.003 81)",
+          "oklch(25% 0.005 81)",
+          "oklch(35% 0.007 81)",
+          "oklch(48% 0.007 81)",
+          "oklch(60% 0.007 81)",
+          "oklch(72% 0.007 81)",
+          "oklch(84% 0.005 81)",
+          "oklch(95% 0.003 81)"
+        ]
+      },
+      "bone-tint": {
+        "role": "neutral",
+        "displayName": "Bone Tint",
+        "canonical": "oklch(90.2% 0.022 77)",
+        "tonalRamp": [
+          "oklch(15% 0.008 77)",
+          "oklch(25% 0.014 77)",
+          "oklch(35% 0.019 77)",
+          "oklch(48% 0.022 77)",
+          "oklch(60% 0.022 77)",
+          "oklch(72% 0.021 77)",
+          "oklch(84% 0.014 77)",
+          "oklch(95% 0.008 77)"
+        ]
+      },
+      "bone-muted": {
+        "role": "neutral",
+        "displayName": "Bone Muted",
+        "canonical": "oklch(91.3% 0.018 78)",
+        "tonalRamp": [
+          "oklch(15% 0.007 78)",
+          "oklch(25% 0.012 78)",
+          "oklch(35% 0.016 78)",
+          "oklch(48% 0.018 78)",
+          "oklch(60% 0.018 78)",
+          "oklch(72% 0.018 78)",
+          "oklch(84% 0.012 78)",
+          "oklch(95% 0.007 78)"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "oklch(86.9% 0.024 76)",
+        "tonalRamp": [
+          "oklch(15% 0.009 76)",
+          "oklch(25% 0.015 76)",
+          "oklch(35% 0.021 76)",
+          "oklch(48% 0.024 76)",
+          "oklch(60% 0.024 76)",
+          "oklch(72% 0.023 76)",
+          "oklch(84% 0.016 76)",
+          "oklch(95% 0.009 76)"
+        ]
+      },
+      "input-edge": {
+        "role": "neutral",
+        "displayName": "Input Edge",
+        "canonical": "oklch(81.7% 0.030 76)",
+        "tonalRamp": [
+          "oklch(15% 0.012 76)",
+          "oklch(25% 0.019 76)",
+          "oklch(35% 0.027 76)",
+          "oklch(48% 0.030 76)",
+          "oklch(60% 0.030 76)",
+          "oklch(72% 0.029 76)",
+          "oklch(84% 0.020 76)",
+          "oklch(95% 0.012 76)"
+        ]
+      },
+      "soot-ink": {
+        "role": "neutral",
+        "displayName": "Soot Ink",
+        "canonical": "oklch(22.5% 0.013 45)",
+        "tonalRamp": [
+          "oklch(15% 0.005 45)",
+          "oklch(25% 0.008 45)",
+          "oklch(35% 0.011 45)",
+          "oklch(48% 0.013 45)",
+          "oklch(60% 0.013 45)",
+          "oklch(72% 0.012 45)",
+          "oklch(84% 0.008 45)",
+          "oklch(95% 0.005 45)"
+        ]
+      },
+      "ink-quiet": {
+        "role": "neutral",
+        "displayName": "Quiet Ink",
+        "canonical": "oklch(49.7% 0.025 56)",
+        "tonalRamp": [
+          "oklch(15% 0.010 56)",
+          "oklch(25% 0.016 56)",
+          "oklch(35% 0.022 56)",
+          "oklch(48% 0.025 56)",
+          "oklch(60% 0.025 56)",
+          "oklch(72% 0.024 56)",
+          "oklch(84% 0.017 56)",
+          "oklch(95% 0.010 56)"
+        ]
+      },
+      "soot-ground": {
+        "role": "neutral",
+        "displayName": "Warm Soot",
+        "canonical": "oklch(18.3% 0.009 43)",
+        "tonalRamp": [
+          "oklch(15% 0.004 43)",
+          "oklch(25% 0.006 43)",
+          "oklch(35% 0.008 43)",
+          "oklch(48% 0.009 43)",
+          "oklch(60% 0.009 43)",
+          "oklch(72% 0.009 43)",
+          "oklch(84% 0.006 43)",
+          "oklch(95% 0.004 43)"
+        ]
+      },
+      "soot-card": {
+        "role": "neutral",
+        "displayName": "Soot Card",
+        "canonical": "oklch(22.5% 0.013 45)",
+        "tonalRamp": [
+          "oklch(15% 0.005 45)",
+          "oklch(25% 0.008 45)",
+          "oklch(35% 0.011 45)",
+          "oklch(48% 0.013 45)",
+          "oklch(60% 0.013 45)",
+          "oklch(72% 0.012 45)",
+          "oklch(84% 0.008 45)",
+          "oklch(95% 0.005 45)"
+        ]
+      },
+      "soot-hairline": {
+        "role": "neutral",
+        "displayName": "Soot Hairline",
+        "canonical": "oklch(31.3% 0.021 48)",
+        "tonalRamp": [
+          "oklch(15% 0.008 48)",
+          "oklch(25% 0.013 48)",
+          "oklch(35% 0.018 48)",
+          "oklch(48% 0.021 48)",
+          "oklch(60% 0.021 48)",
+          "oklch(72% 0.020 48)",
+          "oklch(84% 0.014 48)",
+          "oklch(95% 0.008 48)"
+        ]
+      },
+      "soot-cream": {
+        "role": "neutral",
+        "displayName": "Soot Cream",
+        "canonical": "oklch(93.7% 0.018 78)",
+        "tonalRamp": [
+          "oklch(15% 0.007 78)",
+          "oklch(25% 0.012 78)",
+          "oklch(35% 0.016 78)",
+          "oklch(48% 0.018 78)",
+          "oklch(60% 0.018 78)",
+          "oklch(72% 0.018 78)",
+          "oklch(84% 0.012 78)",
+          "oklch(95% 0.007 78)"
+        ]
+      },
+      "soot-quiet": {
+        "role": "neutral",
+        "displayName": "Soot Quiet",
+        "canonical": "oklch(72.8% 0.026 65)",
+        "tonalRamp": [
+          "oklch(15% 0.010 65)",
+          "oklch(25% 0.017 65)",
+          "oklch(35% 0.024 65)",
+          "oklch(48% 0.026 65)",
+          "oklch(60% 0.026 65)",
+          "oklch(72% 0.026 65)",
+          "oklch(84% 0.018 65)",
+          "oklch(95% 0.010 65)"
+        ]
+      },
+      "stock-tomato": {
+        "role": "secondary",
+        "displayName": "Tomato",
+        "canonical": "oklch(54.5% 0.179 33)",
+        "tonalRamp": [
+          "oklch(15% 0.068 33)",
+          "oklch(25% 0.114 33)",
+          "oklch(35% 0.159 33)",
+          "oklch(48% 0.179 33)",
+          "oklch(60% 0.179 33)",
+          "oklch(72% 0.173 33)",
+          "oklch(84% 0.118 33)",
+          "oklch(95% 0.068 33)"
+        ]
+      },
+      "on-tomato": {
+        "role": "secondary",
+        "displayName": "On Tomato",
+        "canonical": "oklch(97.8% 0.022 83)",
+        "tonalRamp": [
+          "oklch(15% 0.008 83)",
+          "oklch(25% 0.014 83)",
+          "oklch(35% 0.019 83)",
+          "oklch(48% 0.022 83)",
+          "oklch(60% 0.022 83)",
+          "oklch(72% 0.021 83)",
+          "oklch(84% 0.014 83)",
+          "oklch(95% 0.008 83)"
+        ]
+      },
+      "stock-teal": {
+        "role": "secondary",
+        "displayName": "Teal",
+        "canonical": "oklch(49.9% 0.075 206)",
+        "tonalRamp": [
+          "oklch(15% 0.029 206)",
+          "oklch(25% 0.048 206)",
+          "oklch(35% 0.067 206)",
+          "oklch(48% 0.075 206)",
+          "oklch(60% 0.075 206)",
+          "oklch(72% 0.073 206)",
+          "oklch(84% 0.050 206)",
+          "oklch(95% 0.029 206)"
+        ]
+      },
+      "on-teal": {
+        "role": "secondary",
+        "displayName": "On Teal",
+        "canonical": "oklch(95.4% 0.013 82)",
+        "tonalRamp": [
+          "oklch(15% 0.005 82)",
+          "oklch(25% 0.008 82)",
+          "oklch(35% 0.012 82)",
+          "oklch(48% 0.013 82)",
+          "oklch(60% 0.013 82)",
+          "oklch(72% 0.013 82)",
+          "oklch(84% 0.009 82)",
+          "oklch(95% 0.005 82)"
+        ]
+      },
+      "stock-mustard": {
+        "role": "primary",
+        "displayName": "Mustard",
+        "canonical": "oklch(79.2% 0.143 85)",
+        "tonalRamp": [
+          "oklch(15% 0.055 85)",
+          "oklch(25% 0.091 85)",
+          "oklch(35% 0.128 85)",
+          "oklch(48% 0.143 85)",
+          "oklch(60% 0.143 85)",
+          "oklch(72% 0.139 85)",
+          "oklch(84% 0.095 85)",
+          "oklch(95% 0.055 85)"
+        ]
+      },
+      "on-mustard": {
+        "role": "secondary",
+        "displayName": "On Mustard",
+        "canonical": "oklch(22.5% 0.013 45)",
+        "tonalRamp": [
+          "oklch(15% 0.005 45)",
+          "oklch(25% 0.008 45)",
+          "oklch(35% 0.011 45)",
+          "oklch(48% 0.013 45)",
+          "oklch(60% 0.013 45)",
+          "oklch(72% 0.012 45)",
+          "oklch(84% 0.008 45)",
+          "oklch(95% 0.005 45)"
+        ]
+      },
+      "stock-kraft": {
+        "role": "secondary",
+        "displayName": "Kraft",
+        "canonical": "oklch(73.7% 0.068 74)",
+        "tonalRamp": [
+          "oklch(15% 0.026 74)",
+          "oklch(25% 0.043 74)",
+          "oklch(35% 0.061 74)",
+          "oklch(48% 0.068 74)",
+          "oklch(60% 0.068 74)",
+          "oklch(72% 0.066 74)",
+          "oklch(84% 0.045 74)",
+          "oklch(95% 0.026 74)"
+        ]
+      },
+      "on-kraft": {
+        "role": "secondary",
+        "displayName": "On Kraft",
+        "canonical": "oklch(22.5% 0.013 45)",
+        "tonalRamp": [
+          "oklch(15% 0.005 45)",
+          "oklch(25% 0.008 45)",
+          "oklch(35% 0.011 45)",
+          "oklch(48% 0.013 45)",
+          "oklch(60% 0.013 45)",
+          "oklch(72% 0.012 45)",
+          "oklch(84% 0.008 45)",
+          "oklch(95% 0.005 45)"
+        ]
+      },
+      "stock-ash": {
+        "role": "secondary",
+        "displayName": "Ash",
+        "canonical": "oklch(50.3% 0.015 56)",
+        "tonalRamp": [
+          "oklch(15% 0.006 56)",
+          "oklch(25% 0.009 56)",
+          "oklch(35% 0.013 56)",
+          "oklch(48% 0.015 56)",
+          "oklch(60% 0.015 56)",
+          "oklch(72% 0.014 56)",
+          "oklch(84% 0.010 56)",
+          "oklch(95% 0.006 56)"
+        ]
+      },
+      "on-ash": {
+        "role": "secondary",
+        "displayName": "On Ash",
+        "canonical": "oklch(100.0% 0.000 90)",
+        "tonalRamp": [
+          "oklch(15% 0.000 90)",
+          "oklch(25% 0.000 90)",
+          "oklch(35% 0.000 90)",
+          "oklch(48% 0.000 90)",
+          "oklch(60% 0.000 90)",
+          "oklch(72% 0.000 90)",
+          "oklch(84% 0.000 90)",
+          "oklch(95% 0.000 90)"
+        ]
+      },
+      "stock-claret": {
+        "role": "secondary",
+        "displayName": "Claret",
+        "canonical": "oklch(41.2% 0.106 19)",
+        "tonalRamp": [
+          "oklch(15% 0.041 19)",
+          "oklch(25% 0.068 19)",
+          "oklch(35% 0.095 19)",
+          "oklch(48% 0.106 19)",
+          "oklch(60% 0.106 19)",
+          "oklch(72% 0.103 19)",
+          "oklch(84% 0.070 19)",
+          "oklch(95% 0.041 19)"
+        ]
+      },
+      "on-claret": {
+        "role": "secondary",
+        "displayName": "On Claret",
+        "canonical": "oklch(95.4% 0.013 82)",
+        "tonalRamp": [
+          "oklch(15% 0.005 82)",
+          "oklch(25% 0.008 82)",
+          "oklch(35% 0.012 82)",
+          "oklch(48% 0.013 82)",
+          "oklch(60% 0.013 82)",
+          "oklch(72% 0.013 82)",
+          "oklch(84% 0.009 82)",
+          "oklch(95% 0.005 82)"
+        ]
+      },
+      "stock-ink": {
+        "role": "secondary",
+        "displayName": "Ink",
+        "canonical": "oklch(22.5% 0.013 45)",
+        "tonalRamp": [
+          "oklch(15% 0.005 45)",
+          "oklch(25% 0.008 45)",
+          "oklch(35% 0.011 45)",
+          "oklch(48% 0.013 45)",
+          "oklch(60% 0.013 45)",
+          "oklch(72% 0.012 45)",
+          "oklch(84% 0.008 45)",
+          "oklch(95% 0.005 45)"
+        ]
+      },
+      "on-ink": {
+        "role": "secondary",
+        "displayName": "On Ink",
+        "canonical": "oklch(95.4% 0.013 82)",
+        "tonalRamp": [
+          "oklch(15% 0.005 82)",
+          "oklch(25% 0.008 82)",
+          "oklch(35% 0.012 82)",
+          "oklch(48% 0.013 82)",
+          "oklch(60% 0.013 82)",
+          "oklch(72% 0.013 82)",
+          "oklch(84% 0.009 82)",
+          "oklch(95% 0.005 82)"
+        ]
+      },
+      "second-ink-gold": {
+        "role": "tertiary",
+        "displayName": "Second Ink Gold",
+        "canonical": "oklch(87.6% 0.115 88)",
+        "tonalRamp": [
+          "oklch(15% 0.044 88)",
+          "oklch(25% 0.073 88)",
+          "oklch(35% 0.102 88)",
+          "oklch(48% 0.115 88)",
+          "oklch(60% 0.115 88)",
+          "oklch(72% 0.111 88)",
+          "oklch(84% 0.076 88)",
+          "oklch(95% 0.044 88)"
+        ]
+      },
+      "striker-kraft": {
+        "role": "tertiary",
+        "displayName": "Striker Kraft",
+        "canonical": "oklch(65.9% 0.078 72)",
+        "tonalRamp": [
+          "oklch(15% 0.030 72)",
+          "oklch(25% 0.050 72)",
+          "oklch(35% 0.070 72)",
+          "oklch(48% 0.078 72)",
+          "oklch(60% 0.078 72)",
+          "oklch(72% 0.076 72)",
+          "oklch(84% 0.052 72)",
+          "oklch(95% 0.030 72)"
+        ]
+      },
+      "striker-rib": {
+        "role": "tertiary",
+        "displayName": "Striker Rib",
+        "canonical": "oklch(54.9% 0.071 70)",
+        "tonalRamp": [
+          "oklch(15% 0.027 70)",
+          "oklch(25% 0.045 70)",
+          "oklch(35% 0.063 70)",
+          "oklch(48% 0.071 70)",
+          "oklch(60% 0.071 70)",
+          "oklch(72% 0.068 70)",
+          "oklch(84% 0.047 70)",
+          "oklch(95% 0.027 70)"
+        ]
+      },
+      "focus-teal": {
+        "role": "state",
+        "displayName": "Focus Teal",
+        "canonical": "oklch(49.9% 0.075 206)",
+        "tonalRamp": [
+          "oklch(15% 0.029 206)",
+          "oklch(25% 0.048 206)",
+          "oklch(35% 0.067 206)",
+          "oklch(48% 0.075 206)",
+          "oklch(60% 0.075 206)",
+          "oklch(72% 0.073 206)",
+          "oklch(84% 0.050 206)",
+          "oklch(95% 0.029 206)"
+        ]
+      },
+      "focus-teal-night": {
+        "role": "state",
+        "displayName": "Focus Teal Night",
+        "canonical": "oklch(66.7% 0.082 206)",
+        "tonalRamp": [
+          "oklch(15% 0.031 206)",
+          "oklch(25% 0.052 206)",
+          "oklch(35% 0.073 206)",
+          "oklch(48% 0.082 206)",
+          "oklch(60% 0.082 206)",
+          "oklch(72% 0.080 206)",
+          "oklch(84% 0.055 206)",
+          "oklch(95% 0.031 206)"
+        ]
+      },
+      "destructive": {
+        "role": "state",
+        "displayName": "Destructive",
+        "canonical": "oklch(52.1% 0.174 31)",
+        "tonalRamp": [
+          "oklch(15% 0.066 31)",
+          "oklch(25% 0.111 31)",
+          "oklch(35% 0.155 31)",
+          "oklch(48% 0.174 31)",
+          "oklch(60% 0.174 31)",
+          "oklch(72% 0.168 31)",
+          "oklch(84% 0.115 31)",
+          "oklch(95% 0.066 31)"
+        ]
+      },
+      "destructive-night": {
+        "role": "state",
+        "displayName": "Destructive Night",
+        "canonical": "oklch(66.6% 0.156 33)",
+        "tonalRamp": [
+          "oklch(15% 0.060 33)",
+          "oklch(25% 0.099 33)",
+          "oklch(35% 0.139 33)",
+          "oklch(48% 0.156 33)",
+          "oklch(60% 0.156 33)",
+          "oklch(72% 0.151 33)",
+          "oklch(84% 0.103 33)",
+          "oklch(95% 0.060 33)"
+        ]
+      },
+      "chart-accent": {
+        "role": "chart",
+        "displayName": "Chart Accent",
+        "canonical": "oklch(54.5% 0.179 33)",
+        "tonalRamp": [
+          "oklch(15% 0.068 33)",
+          "oklch(25% 0.114 33)",
+          "oklch(35% 0.159 33)",
+          "oklch(48% 0.179 33)",
+          "oklch(60% 0.179 33)",
+          "oklch(72% 0.173 33)",
+          "oklch(84% 0.118 33)",
+          "oklch(95% 0.068 33)"
+        ]
+      },
+      "chart-accent-night": {
+        "role": "chart",
+        "displayName": "Chart Accent Night",
+        "canonical": "oklch(66.6% 0.156 33)",
+        "tonalRamp": [
+          "oklch(15% 0.060 33)",
+          "oklch(25% 0.099 33)",
+          "oklch(35% 0.139 33)",
+          "oklch(48% 0.156 33)",
+          "oklch(60% 0.156 33)",
+          "oklch(72% 0.151 33)",
+          "oklch(84% 0.103 33)",
+          "oklch(95% 0.060 33)"
+        ]
+      },
+      "chart-line": {
+        "role": "chart",
+        "displayName": "Chart Line",
+        "canonical": "oklch(49.9% 0.075 206)",
+        "tonalRamp": [
+          "oklch(15% 0.029 206)",
+          "oklch(25% 0.048 206)",
+          "oklch(35% 0.067 206)",
+          "oklch(48% 0.075 206)",
+          "oklch(60% 0.075 206)",
+          "oklch(72% 0.073 206)",
+          "oklch(84% 0.050 206)",
+          "oklch(95% 0.029 206)"
+        ]
+      },
+      "chart-line-night": {
+        "role": "chart",
+        "displayName": "Chart Line Night",
+        "canonical": "oklch(66.7% 0.082 206)",
+        "tonalRamp": [
+          "oklch(15% 0.031 206)",
+          "oklch(25% 0.052 206)",
+          "oklch(35% 0.073 206)",
+          "oklch(48% 0.082 206)",
+          "oklch(60% 0.082 206)",
+          "oklch(72% 0.080 206)",
+          "oklch(84% 0.055 206)",
+          "oklch(95% 0.031 206)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display-hero": {
+        "displayName": "Display Hero",
+        "purpose": "Login wordmark only."
+      },
+      "display-cover": {
+        "displayName": "Display Cover",
+        "purpose": "Venue title on a large matchbook cover (1.75rem medium, 1.25rem small in second ink)."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page titles and empty-state statements; 2.5rem at md."
+      },
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "Rolodex in the mobile header (2rem in the rail)."
+      },
+      "section-head": {
+        "displayName": "Section Head",
+        "purpose": "Today and page section heads."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "List row primary text and names."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Cover subtitles, nudge copy, rail labels."
+      },
+      "body-sm": {
+        "displayName": "Body Small",
+        "purpose": "Secondary row text and meta."
+      },
+      "label-tag": {
+        "displayName": "Stage Tag Label",
+        "purpose": "Uppercase stage tags only."
+      }
+    },
+    "shadows": [
+      {
+        "name": "matchbook-rest",
+        "value": "0 14px 28px -18px rgb(74 26 29 / 0.65)",
+        "purpose": "Under every matchbook cover."
+      },
+      {
+        "name": "board-card-hover",
+        "value": "0 6px 14px -10px rgb(74 26 29 / 0.45)",
+        "purpose": "Board card under the pointer."
+      },
+      {
+        "name": "board-card-lifted",
+        "value": "0 22px 36px -16px rgb(74 26 29 / 0.55)",
+        "purpose": "Drag overlay, rotated -2deg when motion is allowed."
+      },
+      {
+        "name": "login-sheet",
+        "value": "0 20px 40px -24px rgb(0 0 0 / 0.6)",
+        "purpose": "Password card on the oxblood login page."
+      }
+    ],
+    "motion": [
+      {
+        "name": "cover-lift",
+        "value": "transform 200ms ease-out, translateY(-2px)",
+        "purpose": "Matchbook cover hover."
+      },
+      {
+        "name": "color-state",
+        "value": "150ms",
+        "purpose": "Colour and background transitions on nav, rows, columns."
+      },
+      {
+        "name": "board-drop",
+        "value": "180ms",
+        "purpose": "Board drop animation; skipped under prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px",
+        "purpose": "Bottom bar and header give way to the oxblood rail; targets tighten to 36px."
+      },
+      {
+        "name": "lg",
+        "value": "1024px",
+        "purpose": "Today becomes two columns."
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
+    ],
+    "striker": {
+      "value": "background-color: var(--striker); background-image: repeating-linear-gradient(0deg, transparent 0 3px, var(--striker-rib) 3px 5px)",
+      "purpose": "The ribbed kraft edge on covers (20px, 12px small) and person marks (3-8px)."
+    },
+    "secondInks": {
+      "tomato": "#f6d27a",
+      "teal": "#f6d27a",
+      "mustard": "#4a1a1d",
+      "kraft": "#4a1a1d",
+      "ash": "#f6d27a",
+      "claret": "#e5b33a",
+      "ink": "#e5b33a"
+    },
+    "chartTrack": {
+      "light": "color-mix(in oklab, #c2381f 18%, #fbf8f3)",
+      "dark": "color-mix(in oklab, #e36a52 22%, #211a17)"
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Default filled action: oxblood in light, mustard in dark.",
+      "html": "<button class=\"ds-btn-primary\">Save date</button>",
+      "css": ".ds-btn-primary{font-family:'Work Sans Variable',sans-serif;background:var(--primary,#4a1a1d);color:var(--primary-foreground,#f4efe6);height:40px;padding:0 14px;border:1px solid transparent;border-radius:6px;font-size:14px;font-weight:500;cursor:pointer;transition:background .15s,transform .1s}.ds-btn-primary:hover{background:color-mix(in oklab,var(--primary,#4a1a1d) 80%,transparent)}.ds-btn-primary:active{transform:translateY(1px)}.ds-btn-primary:focus-visible{outline:2px solid var(--ring,#1f6f78);outline-offset:2px}"
+    },
+    {
+      "name": "Add / Act Button",
+      "kind": "button",
+      "refersTo": "button-add",
+      "description": "Mustard: the one act-now control in a view (header add, Talked today, login).",
+      "html": "<button class=\"ds-btn-add\">Talked today</button>",
+      "css": ".ds-btn-add{font-family:'Work Sans Variable',sans-serif;background:#e5b33a;color:#211a17;height:40px;padding:0 14px;border:0;border-radius:6px;font-size:14px;font-weight:600;cursor:pointer;transition:background .15s}.ds-btn-add:hover{background:color-mix(in oklab,#e5b33a 85%,transparent)}.ds-btn-add:focus-visible{outline:2px solid var(--ring,#1f6f78);outline-offset:2px}"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Quiet secondary action on bone with a hairline.",
+      "html": "<button class=\"ds-btn-outline\">Add a person</button>",
+      "css": ".ds-btn-outline{font-family:'Work Sans Variable',sans-serif;background:var(--background,#f2ece2);color:var(--foreground,#211a17);height:40px;padding:0 14px;border:1px solid var(--border,#ddd2c3);border-radius:6px;font-size:14px;font-weight:500;cursor:pointer;transition:background .15s}.ds-btn-outline:hover{background:var(--muted,#e9e1d5)}.ds-btn-outline:focus-visible{outline:2px solid var(--ring,#1f6f78);outline-offset:2px}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Transparent field, input-edge border, tomato caret, teal focus.",
+      "html": "<input class=\"ds-input\" placeholder=\"Where are you going?\">",
+      "css": ".ds-input{font-family:'Work Sans Variable',sans-serif;height:44px;padding:0 12px;border:1px solid var(--input,#cfc1ae);border-radius:6px;background:transparent;color:var(--foreground,#211a17);font-size:16px;caret-color:#c2381f;outline:none;transition:border-color .15s,box-shadow .15s}.ds-input:focus-visible{border-color:var(--ring,#1f6f78);box-shadow:0 0 0 3px color-mix(in oklab,var(--ring,#1f6f78) 50%,transparent)}"
+    },
+    {
+      "name": "Stage Tag",
+      "kind": "chip",
+      "refersTo": "stage-tag",
+      "description": "Relationship stage as a solid stock block with its paired ink.",
+      "html": "<span class=\"ds-tag ds-tag-teal\">Talking</span> <span class=\"ds-tag ds-tag-tomato\">Dating</span> <span class=\"ds-tag ds-tag-mustard\">Exclusive</span> <span class=\"ds-tag ds-tag-ash\">Ghosted</span>",
+      "css": ".ds-tag{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:3px;font-family:'Work Sans Variable',sans-serif;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}.ds-tag-teal{background:#1f6f78;color:#f4efe6}.ds-tag-tomato{background:#c2381f;color:#fff7e8}.ds-tag-mustard{background:#e5b33a;color:#211a17}.ds-tag-ash{background:#6b625c;color:#fff}"
+    },
+    {
+      "name": "Matchbook Cover",
+      "kind": "custom",
+      "refersTo": "matchbook-cover",
+      "description": "A date printed as a matchbook on one of five cover stocks (tomato, teal, mustard, ink, kraft): poster title, second-ink stamp, ribbed striker.",
+      "html": "<a class=\"ds-book\" href=\"#\"><span class=\"ds-book-body\"><span class=\"ds-book-title\">Natural wine at Vinyl &amp; Vine</span><span class=\"ds-book-with\">with <b>Maya R.</b></span><span class=\"ds-book-stamp\">Tonight 8:30pm</span></span><span class=\"ds-book-striker\"></span></a>",
+      "css": ".ds-book{display:grid;grid-template-columns:1fr auto;max-width:360px;border-radius:6px;overflow:hidden;background:#7a2e33;color:#f4efe6;text-decoration:none;box-shadow:0 14px 28px -18px rgb(74 26 29/.65);transition:transform .2s ease-out}.ds-book:hover{transform:translateY(-2px)}.ds-book:focus-visible{outline:none;box-shadow:inset 0 0 0 3px color-mix(in oklab,#1f6f78 70%,transparent)}.ds-book-body{display:flex;flex-direction:column;gap:6px;padding:20px 16px 20px 20px}.ds-book-title{font-family:Anton,sans-serif;font-size:2.5rem;line-height:.95;letter-spacing:.01em;text-transform:uppercase;text-wrap:balance}.ds-book-with{font-family:'Work Sans Variable',sans-serif;font-size:.95rem;font-weight:500}.ds-book-stamp{font-family:Anton,sans-serif;font-size:1.6rem;line-height:1;letter-spacing:.03em;text-transform:uppercase;color:#e5b33a;padding-top:12px}.ds-book-striker{width:20px;background-color:var(--striker,#b08a5b);background-image:repeating-linear-gradient(0deg,transparent 0 3px,var(--striker-rib,#8c6a42) 3px 5px);}"
+    },
+    {
+      "name": "Match Rating",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "Five paper matches; struck ones charred.",
+      "html": "<span class=\"ds-rating\" role=\"img\" aria-label=\"Rating: 3 of 5\"><svg viewBox=\"0 0 8 24\" class=\"ds-match ds-struck\"><rect class=\"s\" x=\"2\" y=\"7\" width=\"4\" height=\"17\" rx=\"1\"/><rect class=\"h\" x=\".5\" y=\".5\" width=\"7\" height=\"9\" rx=\"3.5\"/></svg><svg viewBox=\"0 0 8 24\" class=\"ds-match ds-struck\"><rect class=\"s\" x=\"2\" y=\"7\" width=\"4\" height=\"17\" rx=\"1\"/><rect class=\"h\" x=\".5\" y=\".5\" width=\"7\" height=\"9\" rx=\"3.5\"/></svg><svg viewBox=\"0 0 8 24\" class=\"ds-match ds-struck\"><rect class=\"s\" x=\"2\" y=\"7\" width=\"4\" height=\"17\" rx=\"1\"/><rect class=\"h\" x=\".5\" y=\".5\" width=\"7\" height=\"9\" rx=\"3.5\"/></svg><svg viewBox=\"0 0 8 24\" class=\"ds-match\"><rect class=\"s\" x=\"2\" y=\"7\" width=\"4\" height=\"17\" rx=\"1\"/><rect class=\"h\" x=\".5\" y=\".5\" width=\"7\" height=\"9\" rx=\"3.5\"/></svg><svg viewBox=\"0 0 8 24\" class=\"ds-match\"><rect class=\"s\" x=\"2\" y=\"7\" width=\"4\" height=\"17\" rx=\"1\"/><rect class=\"h\" x=\".5\" y=\".5\" width=\"7\" height=\"9\" rx=\"3.5\"/></svg></span>",
+      "css": ".ds-rating{display:inline-flex;align-items:flex-end;gap:3px}.ds-match{width:7px;height:20px}.ds-match .s{fill:#c4a47a}.ds-match .h{fill:#c2381f}.ds-struck .s{fill:#5b4a3c}.ds-struck .h{fill:#2a2220}"
+    },
+    {
+      "name": "Person Mark",
+      "kind": "custom",
+      "refersTo": "person-mark",
+      "description": "A tiny matchbook in the person's current stage stock with initials and a striker, on every surface; replaces round avatars.",
+      "html": "<span class=\"ds-mark\"><span class=\"ds-mark-face\">NA</span><span class=\"ds-mark-striker\"></span></span>",
+      "css": ".ds-mark{display:inline-flex;width:40px;height:40px;border-radius:5px;overflow:hidden}.ds-mark-face{flex:1;display:grid;place-items:center;background:#1f6f78;color:#f4efe6;font-family:'Work Sans Variable',sans-serif;font-size:13px;font-weight:600;letter-spacing:-.01em}.ds-mark-striker{width:4px;background-color:var(--striker,#b08a5b);background-image:repeating-linear-gradient(0deg,transparent 0 3px,var(--striker-rib,#8c6a42) 3px 5px);}"
+    },
+    {
+      "name": "Shell Navigation",
+      "kind": "nav",
+      "refersTo": "shell-nav-item-active",
+      "description": "Phone bottom bar on oxblood; active item mustard.",
+      "html": "<nav class=\"ds-nav\"><a class=\"on\" href=\"#\"><svg viewBox=\"0 0 24 24\"><path d=\"M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z\"/></svg>Today</a><a href=\"#\"><svg viewBox=\"0 0 24 24\"><path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/></svg>People</a><a href=\"#\"><svg viewBox=\"0 0 24 24\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M9 3v18M15 3v18\"/></svg>Board</a><a href=\"#\"><svg viewBox=\"0 0 24 24\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M16 2v4M8 2v4M3 10h18\"/></svg>Calendar</a></nav>",
+      "css": ".ds-nav{display:grid;grid-template-columns:repeat(4,1fr);height:64px;background:#4a1a1d;color:#c9a9a2;max-width:390px}.ds-nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:inherit;text-decoration:none;font-family:'Work Sans Variable',sans-serif;font-size:11px;font-weight:600;transition:color .15s}.ds-nav a:hover{color:#f4efe6}.ds-nav a:focus-visible{outline:2px solid #e5b33a;outline-offset:-4px}.ds-nav a.on{color:#e5b33a}.ds-nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.ds-nav a.on svg{stroke-width:2.4}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Matchbook Drawer",
+    "overview": "Rolodex is a drawer of matchbooks kept from good nights out. Every planned or past date is printed as a matchbook cover: a flat field of coloured stock, the venue set big in condensed poster type, a second ink for the time stamp, and a ribbed kraft striker down the right edge. Around the drawer sits an oxblood shell (phone header, bottom bar, desktop rail) holding a warm bone work ground with paper cards. In dark mode the shell stays oxblood and the ground drops to warm soot, so the app reads as the same object under lamplight, not as a different theme.\n\nThe density is personal-tool density: one-handed on a phone, a short scroll of a few strong objects (the next cover, a nudge plate, a row of kept covers, a hairline list) rather than a dashboard grid. Colour carries meaning, never decoration. A stock means a relationship stage on a tag or a person mark, or it is the printed cover of a date. Everything that is not a matchbook stays quiet: paper cards, hairline dividers, a sturdy grotesk.\n\nThe direction rejects the dating-app default of neutral grey cards, round avatar rows and one lone pink accent.",
+    "keyCharacteristics": [
+      "Oxblood shell around a bone ground (soot at night); the shell never changes colour with the theme.",
+      "Seven matchbook stocks, each with a paired AA ink and a second ink for display type; five (tomato, teal, mustard, ink, kraft) print covers, ash and claret are stage-only.",
+      "Anton for poster moments only; Work Sans Variable for every label, input and number.",
+      "Flat two-ink fills; the striker rib is the one texture in the system.",
+      "Ratings are five paper matches, struck ones charred.",
+      "People are marked by tiny matchbooks, not round avatars.",
+      "40px touch targets on phones, tightening to 36px at desktop widths."
+    ],
+    "rules": [
+      {
+        "name": "The Stock Means Something Rule",
+        "body": "A stock colour appears only as a stage (tag, person mark, board column), as a printed date cover, or as the nudge plate. It is never a decorative accent on a plain card.",
+        "section": "colors"
+      },
+      {
+        "name": "The Paired Ink Rule",
+        "body": "A stock fill always carries its `on-*` ink for small text. The second ink is for display-size type only (the small-cover title, the cover time stamp), never for body text.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Hue Chart Rule",
+        "body": "A chart uses one hue per view (accent + track, or a single line). The stocks failed categorical chart validation and are not a chart palette. The legacy `--chart-1..5` tokens are not to be used.",
+        "section": "colors"
+      },
+      {
+        "name": "The Shell Holds Rule",
+        "body": "The oxblood shell survives the dark theme. Only the work ground switches between bone and soot.",
+        "section": "colors"
+      },
+      {
+        "name": "The Poster Only Rule",
+        "body": "Anton sets the wordmark, venue titles, cover time stamps, page titles and section heads. It never sets labels, buttons, inputs, list rows or figures in tables.",
+        "section": "typography"
+      },
+      {
+        "name": "The Always Uppercase Rule",
+        "body": "Anton is always uppercase with positive tracking (0.01em on tight cover titles up to 0.05em on section heads). Work Sans is sentence case except the stage tag.",
+        "section": "typography"
+      },
+      {
+        "name": "The Thumb Rule",
+        "body": "Every tap target is at least 40px on phones (buttons, icon buttons, nav rows, rating matches), tightening to 36px at md and up where a pointer is likely.",
+        "section": "layout"
+      },
+      {
+        "name": "The Only Objects Cast Rule",
+        "body": "Shadows belong to physical things (covers, a card in hand). Lists, panels and plates sit flat on hairlines.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do print every date as a matchbook cover with its striker, and pick its stock from the five cover stocks with the stable hash so it never changes colour.",
+      "Do set every stock with its `on-*` ink, and keep the second ink for display type (1.25rem and up).",
+      "Do keep the shell oxblood in both themes; switch only the ground between bone and soot.",
+      "Do use mustard for the single \"act now\" control in a view.",
+      "Do chart with one hue per view (chart-accent with chart-track, or chart-line).",
+      "Do keep tap targets at 40px on phones.",
+      "Do use tabular figures for times, counts and money."
+    ],
+    "donts": [
+      "Don't set labels, buttons, inputs or table figures in Anton.",
+      "Don't use round avatars or neutral grey cards; people get a person mark, dates get a cover.",
+      "Don't use the matchbook stocks as a categorical chart palette, or reach for `--chart-1..5`.",
+      "Don't add gradients; the striker rib is the only texture.",
+      "Don't shadow lists, plates or panels; only covers and a card being dragged cast shadows.",
+      "Don't use a stock colour as decoration on a plain card.",
+      "Don't print a cover in ash or claret; they are the Ghosted and Ended stages.",
+      "Don't set small text in a cover's second ink."
+    ]
+  }
+}
