@@ -1,0 +1,62 @@
+{
+  "name": "pioneer-cms",
+  "type": "module",
+  "version": "0.0.1",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "astro": "astro",
+    "generate-types": "cf workers types",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate:local": "cf d1 migrations apply 00000000-0000-4000-8000-00000000d1d1 --local",
+    "db:migrate:remote": "cf d1 migrations apply pioneer-cms",
+    "db:seed:local": "node scripts/seed.mjs"
+  },
+  "dependencies": {
+    "@astrojs/cloudflare": "^15.0.0",
+    "@astrojs/react": "^7.1.10",
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/sortable": "^10.0.0",
+    "@dnd-kit/utilities": "^3.2.2",
+    "@fontsource-variable/geist": "^5.3.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@tanstack/react-form": "^1.33.6",
+    "@tanstack/react-query": "^5.108.7",
+    "@tanstack/react-table": "^9.3.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "astro": "^7.5.2",
+    "cf": "^1.1.0",
+    "class-variance-authority": "^0.7.1",
+    "cn": "^0.5.2",
+    "date-fns": "^4.4.0",
+    "drizzle-orm": "^0.45.4",
+    "lucide-react": "^1.94.0",
+    "next-themes": "^0.4.6",
+    "radix-ui": "^1.9.0",
+    "react": "^19.3.1",
+    "react-day-picker": "^10.0.3",
+    "react-dom": "^19.3.1",
+    "recharts": "^3.8.0",
+    "shadcn": "^4.24.1",
+    "sonner": "^2.0.8",
+    "tailwindcss": "^4.3.5",
+    "tw-animate-css": "^1.5.0",
+    "zod": "^4.6.7"
+  },
+  "allowScripts": {
+    "workerd": true,
+    "fsevents": false,
+    "esbuild": true
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "drizzle-kit": "^0.31.11",
+    "typescript": "^6.0.3"
+  }
+}

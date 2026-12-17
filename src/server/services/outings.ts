@@ -1,0 +1,88 @@
+import { and, asc, desc, eq, gte, lte } from 'drizzle-orm';
+import type { OutingInput } from '../../lib/schemas';
+import type { Db } from '../db';
+import { outings, people, type Outing } from '../db/schema';
+import { clearOutingReminders, syncNudge, syncOutingReminder } from './reminders';
+
+export type OutingWithPerson = Outing & { personName: string; personPhotoKey: string | null };
+
+const withPerson = {
+	id: outings.id,
+	personId: outings.personId,
+	title: outings.title,
+	startsAt: outings.startsAt,
+	location: outings.location,
+	status: outings.status,
+	rating: outings.rating,
+	spend: outings.spend,
+	notes: outings.notes,
+	remindMinutesBefore: outings.remindMinutesBefore,
+	createdAt: outings.createdAt,
+	updatedAt: outings.updatedAt,
+	personName: people.name,
+	personPhotoKey: people.photoKey,
+};
+
+export async function listOutingsInRange(db: Db, from: number, to: number): Promise<OutingWithPerson[]> {
+	return db
+		.select(withPerson)
+		.from(outings)
+		.innerJoin(people, eq(people.id, outings.personId))
+		.where(and(gte(outings.startsAt, from), lte(outings.startsAt, to)))
+		.orderBy(asc(outings.startsAt));
+}
+
+export async function listRecentOutings(db: Db, limit = 8): Promise<OutingWithPerson[]> {
+	return db
+		.select(withPerson)
+		.from(outings)
+		.innerJoin(people, eq(people.id, outings.personId))
+		.where(eq(outings.status, 'done'))
+		.orderBy(desc(outings.startsAt))
+		.limit(limit);
+}
+
+/** A date that happened counts as contact, which pushes the nudge back. */
+async function touchContact(db: Db, outing: Outing) {
+	if (outing.status !== 'done' || outing.startsAt > Date.now()) return;
+	const person = await db.query.people.findFirst({ where: eq(people.id, outing.personId) });
+	if (!person || (person.lastContactedAt ?? 0) >= outing.startsAt) return;
+	const [updated] = await db
+		.update(people)
+		.set({ lastContactedAt: outing.startsAt })
+		.where(eq(people.id, person.id))
+		.returning();
+	await syncNudge(db, updated);
+}
+
+async function personName(db: Db, personId: string) {
+	const row = await db.query.people.findFirst({ where: eq(people.id, personId), columns: { name: true } });
+	return row?.name ?? 'someone';
+}
+
+export async function createOuting(db: Db, input: OutingInput): Promise<Outing> {
+	const [outing] = await db
+		.insert(outings)
+		.values({ ...input, id: crypto.randomUUID() })
+		.returning();
+	await syncOutingReminder(db, outing, await personName(db, outing.personId));
+	await touchContact(db, outing);
+	return outing;
+}
+
+export async function updateOuting(db: Db, id: string, patch: Partial<OutingInput>): Promise<Outing | null> {
+	const [outing] = await db
+		.update(outings)
+		.set({ ...patch, updatedAt: Date.now() })
+		.where(eq(outings.id, id))
+		.returning();
+	if (!outing) return null;
+	await syncOutingReminder(db, outing, await personName(db, outing.personId));
+	await touchContact(db, outing);
+	return outing;
+}
+
+export async function deleteOuting(db: Db, id: string) {
+	await clearOutingReminders(db, id);
+	await db.delete(outings).where(eq(outings.id, id));
+}
