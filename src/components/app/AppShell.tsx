@@ -1,4 +1,4 @@
-import { HydrationBoundary, QueryClientProvider, type DehydratedState } from '@tanstack/react-query';
+import { HydrationBoundary, QueryClientProvider, useQuery, type DehydratedState } from '@tanstack/react-query';
 import {
 	CalendarDays,
 	ChartColumn,
@@ -17,7 +17,7 @@ import { Wordmark } from '@/components/rolodex/Wordmark';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { connectLive } from '@/lib/client/live';
-import { getQueryClient } from '@/lib/client/query';
+import { getQueryClient, peopleQuery } from '@/lib/client/query';
 import { useTheme } from '@/lib/client/theme';
 import { cn } from '@/lib/utils';
 import { AddMenu } from './AddMenu';
@@ -118,12 +118,34 @@ function LiveBridge() {
 	return null;
 }
 
+/** Shown while the fictional seed people (tagged `sample`) are still in the book. */
+function useSampleData() {
+	const { data } = useQuery(peopleQuery());
+	return Boolean(data?.some((p) => p.tags.includes('sample')));
+}
+
+function SampleChip({ className }: { className?: string }) {
+	return (
+		<span
+			className={cn(
+				'border-shell-muted/40 text-shell-muted rounded-full border px-2 py-0.5 text-[11px] font-semibold tracking-wide uppercase',
+				className,
+			)}
+			title="These people and dates are made up. Delete them when you start your own."
+		>
+			Sample data
+		</span>
+	);
+}
+
 function MobileHeader() {
+	const sample = useSampleData();
 	return (
 		<header className="bg-shell text-shell-foreground pt-safe sticky top-0 z-30 md:hidden">
 			<div className="flex h-14 items-center justify-between gap-2 pr-2 pl-4">
-				<a href="/" className="rounded-sm focus-visible:outline-offset-4">
+				<a href="/" className="flex items-center gap-2 rounded-sm focus-visible:outline-offset-4">
 					<Wordmark />
+					{sample && <SampleChip />}
 				</a>
 				<div className="flex items-center gap-1">
 					<ReminderInbox tone="shell" />
@@ -135,10 +157,12 @@ function MobileHeader() {
 }
 
 function Rail({ active }: { active: Section | null }) {
+	const sample = useSampleData();
 	return (
 		<aside className="bg-shell text-shell-foreground sticky top-0 hidden h-dvh flex-col px-3 py-6 md:flex">
-			<a href="/" className="mb-8 block rounded-sm px-3">
+			<a href="/" className="mb-8 flex flex-col items-start gap-2 rounded-sm px-3">
 				<Wordmark className="text-[2rem]" />
+				{sample && <SampleChip />}
 			</a>
 			<nav aria-label="Main" className="flex flex-col gap-0.5">
 				{NAV.map((item) => (

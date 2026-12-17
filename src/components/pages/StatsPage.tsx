@@ -1,5 +1,6 @@
 import { useQuery, type DehydratedState } from '@tanstack/react-query';
 import { format, parse } from 'date-fns';
+import { ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts';
 import { AppShell } from '@/components/app/AppShell';
@@ -50,7 +51,7 @@ function StatsView() {
 					No dates logged in the last year. The charts fill in as you mark dates as happened.
 				</p>
 			)}
-			<div className="grid items-start gap-6 lg:grid-cols-2">
+			<div className="grid items-start gap-x-10 gap-y-8 lg:grid-cols-2">
 				<DatesPerMonth stats={data} />
 				<RatingByMonth stats={data} />
 				<Funnel stats={data} />
@@ -69,8 +70,15 @@ function Kpis({ stats }: { stats: Stats }) {
 		{ label: 'Dates this month', value: t.datesThisMonth, note: `Planned or happened · ${t.datesLast30} in the last 30 days` },
 		{
 			label: 'Average date',
-			value: t.avgRating ? t.avgRating.toFixed(1) : '—',
-			note: t.avgRating ? <MatchRating value={Math.round(t.avgRating)} matchClassName="h-4 w-1.5" /> : 'Rate a date to start',
+			value: t.avgRating ? (
+				<span className="inline-flex items-center gap-2">
+					<MatchRating value={Math.round(t.avgRating)} matchClassName="h-4 w-1.5" />
+					{t.avgRating.toFixed(1)}
+				</span>
+			) : (
+				'—'
+			),
+			note: t.avgRating ? 'Out of five matches' : 'Rate a date to start',
 		},
 		{ label: 'Seeing now', value: t.datingNow, note: `${t.active} in play` },
 		{ label: 'Spent this year', value: money(t.spendThisYear), note: 'On dates marked as happened' },
@@ -80,13 +88,16 @@ function Kpis({ stats }: { stats: Stats }) {
 			note: 'Of everyone in the book',
 		},
 	];
+	// A ledger, like Today's numbers: label left, figure right, hairline rows.
 	return (
-		<dl className="bg-card grid grid-cols-2 divide-x divide-y rounded-md border sm:grid-cols-3 lg:grid-cols-5 lg:divide-y-0 [&>*:nth-child(2n+1)]:border-l-0 sm:[&>*:nth-child(2n+1)]:border-l sm:[&>*:nth-child(3n+1)]:border-l-0 lg:[&>*:nth-child(3n+1)]:border-l lg:[&>*:first-child]:border-l-0 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1">
+		<dl className="bg-card grid rounded-md border sm:grid-cols-2 sm:gap-x-8 sm:px-4 lg:grid-cols-3">
 			{tiles.map((tile) => (
-				<div key={tile.label} className="flex flex-col gap-1 p-4">
-					<dt className="text-muted-foreground text-sm">{tile.label}</dt>
-					<dd className="text-[1.75rem] leading-tight font-semibold">{tile.value}</dd>
-					{tile.note && <dd className="text-muted-foreground text-xs">{tile.note}</dd>}
+				<div key={tile.label} className="flex items-baseline justify-between gap-4 border-b px-4 py-3 last:border-b-0 sm:px-0 sm:[&:nth-last-child(-n+2)]:border-b-0 lg:[&:nth-last-child(-n+3)]:border-b-0">
+					<dt className="min-w-0">
+						<span className="text-muted-foreground block text-sm">{tile.label}</span>
+						{tile.note && <span className="text-muted-foreground/80 block text-xs">{tile.note}</span>}
+					</dt>
+					<dd className="shrink-0 text-xl font-semibold">{tile.value}</dd>
 				</div>
 			))}
 		</dl>
@@ -106,17 +117,19 @@ function ChartCard({
 	children: ReactNode;
 	className?: string;
 }) {
+	// Sections sit on the ground under their heads, separated by a hairline, not boxed.
 	return (
-		<section className={cn('bg-card flex flex-col rounded-md border p-4 sm:p-5', className)}>
+		<section className={cn('flex flex-col border-t pt-5', className)}>
 			<h2 className="font-display text-xl tracking-[0.05em] uppercase">{title}</h2>
 			<p className="text-muted-foreground mt-0.5 mb-4 text-sm">{description}</p>
 			<div className="flex-1">{children}</div>
 			{table && (
-				<details className="group mt-3 border-t pt-2 text-sm">
-					<summary className="text-muted-foreground hover:text-foreground w-fit cursor-pointer py-1 font-medium">
+				<details className="group mt-3 text-sm">
+					<summary className="text-muted-foreground hover:text-foreground flex w-fit cursor-pointer list-none items-center gap-1 py-1 font-medium [&::-webkit-details-marker]:hidden">
+						<ChevronRight className="size-4 transition-transform duration-150 group-open:rotate-90" aria-hidden />
 						See the numbers
 					</summary>
-					<div className="mt-2 overflow-x-auto">{table}</div>
+					<div className="bg-card mt-2 overflow-x-auto rounded-md border px-3 py-1">{table}</div>
 				</details>
 			)}
 		</section>

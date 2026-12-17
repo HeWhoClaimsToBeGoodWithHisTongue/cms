@@ -224,6 +224,10 @@
 }
 
 @layer utilities {
+    /* Second printing ink inside a matchbook cover (set per stock by <Matchbook>). */
+    .text-ink-2 {
+        color: var(--ink-2, currentColor);
+    }
     .tabular {
         font-variant-numeric: tabular-nums;
     }

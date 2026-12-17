@@ -37,11 +37,11 @@ Needs Node 22.23 or newer.
 npm install
 printf 'APP_PASSWORD=choose-a-passphrase\n' > .dev.vars
 npm run db:migrate:local   # create the local D1 tables
-npm run db:seed:local      # optional: fictional people and dates (wipes local data)
+npm run db:seed:local      # optional: fictional people and dates (wipes local data, shows a "Sample data" marker)
 npm run dev
 ```
 
-Open the URL it prints and sign in with your passphrase. Local D1, R2, KV and Durable Object state lives in `.cloudflare/state`.
+Open the URL it prints and sign in with your passphrase. Money is shown in US dollars unless you set `PUBLIC_CURRENCY` (an ISO code such as `GBP`, `EUR` or `INR`) when you run or build: `PUBLIC_CURRENCY=GBP npm run build`. Local D1, R2, KV and Durable Object state lives in `.cloudflare/state`.
 
 Useful scripts:
 

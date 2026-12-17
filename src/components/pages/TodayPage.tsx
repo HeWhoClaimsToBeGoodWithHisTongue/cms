@@ -3,14 +3,14 @@ import type { DehydratedState } from '@tanstack/react-query';
 import { actions } from 'astro:actions';
 import { format } from 'date-fns';
 import { ArrowRight, CalendarPlus, MessageCircle, UserPlus } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { AppShell } from '@/components/app/AppShell';
 import { useQuickActions } from '@/components/app/QuickActions';
 import { Matchbook } from '@/components/rolodex/Matchbook';
 import { MatchRating, MatchRatingInput } from '@/components/rolodex/MatchRating';
 import { PersonAvatar } from '@/components/rolodex/PersonAvatar';
-import { StageTag } from '@/components/rolodex/StageTag';
 import { Button } from '@/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Skeleton } from '@/components/ui/skeleton';
 import { sourceLabel, stageMeta } from '@/lib/domain';
 import { dayLabel, daysSince, money, shortDate, sinceLabel, timeLabel } from '@/lib/client/format';
@@ -62,9 +62,7 @@ function Today() {
 					{overdue[0] && <QuietPlate person={overdue[0]} />}
 				</section>
 
-				{toRate.length > 0 && <RatePrompts outings={toRate.slice(0, 3)} />}
-
-				<KeptMatchbooks outings={recent.data} pending={recent.isPending} />
+				<KeptMatchbooks toRate={toRate} outings={recent.data} pending={recent.isPending} />
 
 				{later.length > 0 && (
 					<section>
@@ -109,24 +107,24 @@ function SectionHead({ title, href, link }: { title: string; href?: string; link
 
 function NextDate({ outing }: { outing: OutingWithPerson }) {
 	const quick = useQuickActions();
+	const stock = coverTone(outing.id);
 	return (
 		<Matchbook
-			tone={coverTone(outing.id)}
+			tone={stock === 'teal' ? 'tomato' : stock}
 			title={outing.title}
 			size="lg"
 			onClick={() => quick.openOuting({ outing })}
 			label={`${outing.title} with ${outing.personName}, ${dayLabel(outing.startsAt)} at ${timeLabel(outing.startsAt)}. Edit.`}
 		>
-			<p className="text-[0.95rem] font-medium">
+			<span className="block text-[0.95rem] font-medium">
 				with <span className="font-bold">{outing.personName}</span>
-			</p>
-			<p className="mt-auto flex flex-wrap items-baseline gap-x-3 pt-3 text-sm font-semibold">
-				<span className="font-display text-[1.6rem] leading-none tracking-[0.03em] uppercase">
-					{dayLabel(outing.startsAt)}
+			</span>
+			<span className="mt-auto flex flex-wrap items-baseline gap-x-3 pt-3 text-sm font-semibold">
+				<span className="font-display text-ink-2 text-[1.6rem] leading-none tracking-[0.03em] uppercase">
+					{dayLabel(outing.startsAt)} {timeLabel(outing.startsAt).replace(' ', '')}
 				</span>
-				<span className="tabular">{timeLabel(outing.startsAt)}</span>
 				{outing.location && <span className="font-normal opacity-85">{outing.location}</span>}
-			</p>
+			</span>
 		</Matchbook>
 	);
 }
@@ -182,39 +180,15 @@ function QuietPlate({ person }: { person: Person }) {
 	);
 }
 
-function RatePrompts({ outings }: { outings: OutingWithPerson[] }) {
-	return (
-		<section>
-			<SectionHead title="How did it go?" />
-			<ul className="bg-card divide-y rounded-md border">
-				{outings.map((o) => (
-					<RatePrompt key={o.id} outing={o} />
-				))}
-			</ul>
-		</section>
-	);
-}
-
-function RatePrompt({ outing }: { outing: OutingWithPerson }) {
-	const quick = useQuickActions();
-	const rate = useAppMutation(
-		(rating: number | null) => actions.outings.update.orThrow({ id: outing.id, status: 'done', rating }),
-		{ scopes: ['outings', 'people'], success: 'Struck and filed' },
-	);
-	return (
-		<li className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-			<button type="button" onClick={() => quick.openOuting({ outing })} className="min-w-0 text-left">
-				<p className="truncate font-semibold">{outing.title}</p>
-				<p className="text-muted-foreground text-sm">
-					{outing.personName} · {dayLabel(outing.startsAt)}
-				</p>
-			</button>
-			<MatchRatingInput value={null} onChange={(v) => v && rate.mutate(v)} label={`Rate ${outing.title}`} />
-		</li>
-	);
-}
-
-function KeptMatchbooks({ outings, pending }: { outings?: OutingWithPerson[]; pending: boolean }) {
+function KeptMatchbooks({
+	toRate,
+	outings,
+	pending,
+}: {
+	toRate: OutingWithPerson[];
+	outings?: OutingWithPerson[];
+	pending: boolean;
+}) {
 	const quick = useQuickActions();
 	if (pending) {
 		return (
@@ -228,30 +202,60 @@ function KeptMatchbooks({ outings, pending }: { outings?: OutingWithPerson[]; pe
 			</section>
 		);
 	}
-	if (!outings?.length) return null;
+	// Unrated dates come first, waiting for their matches to be struck.
+	const books = [...toRate.map((o) => ({ outing: o, unrated: true })), ...(outings ?? []).map((o) => ({ outing: o, unrated: false }))].slice(0, 4);
+	if (books.length === 0) return null;
 	return (
 		<section>
 			<SectionHead title="Kept matchbooks" href="/calendar" link="All dates" />
 			<div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4">
-				{outings.slice(0, 4).map((o, i) => (
+				{books.map(({ outing: o, unrated }, i) => (
 					<Matchbook
 						key={o.id}
 						tone={coverTone(o.id)}
 						title={o.title}
 						size="sm"
 						onClick={() => quick.openOuting({ outing: o })}
-						label={`${o.title} with ${o.personName}, rated ${o.rating ?? 'no'} of 5. Edit.`}
+						label={`${o.title} with ${o.personName}${unrated ? ', not rated yet' : `, rated ${o.rating ?? 'no'} of 5`}. Edit.`}
 						className={cn('min-h-36', i === 3 && 'hidden sm:flex lg:hidden xl:flex')}
-						footer={<MatchRating value={o.rating} />}
+						footer={unrated ? <StrikeToRate outing={o} /> : <MatchRating value={o.rating} />}
 					>
-						<p className="mt-auto text-xs leading-tight font-semibold">
+						<span className="block mt-auto text-xs leading-tight font-semibold">
 							<span className="block truncate">{o.personName}</span>
 							<span className="font-normal opacity-85">{shortDate(o.startsAt)}</span>
-						</p>
+						</span>
 					</Matchbook>
 				))}
 			</div>
 		</section>
+	);
+}
+
+/** Footer of an unrated cover: unstruck matches that open the rating control. */
+function StrikeToRate({ outing }: { outing: OutingWithPerson }) {
+	const [open, setOpen] = useState(false);
+	const rate = useAppMutation(
+		(rating: number) => actions.outings.update.orThrow({ id: outing.id, status: 'done', rating }),
+		{ scopes: ['outings', 'people'], success: 'Struck and filed', onSuccess: () => setOpen(false) },
+	);
+	return (
+		<Popover open={open} onOpenChange={setOpen}>
+			<PopoverTrigger asChild>
+				<button
+					type="button"
+					onClick={(e) => e.stopPropagation()}
+					className="-mx-1 -my-1 flex w-[calc(100%+0.5rem)] items-center justify-between gap-1 rounded-sm px-1 py-1 text-left"
+					aria-label={`Rate ${outing.title}`}
+				>
+					<MatchRating value={0} label="Not rated" />
+					<span className="text-tomato dark:text-on-tomato text-[11px] font-bold tracking-wide uppercase">Rate</span>
+				</button>
+			</PopoverTrigger>
+			<PopoverContent align="start" className="w-auto p-3" onClick={(e) => e.stopPropagation()}>
+				<p className="mb-2 text-sm font-semibold">How was {outing.title.toLowerCase()}?</p>
+				<MatchRatingInput value={null} onChange={(v) => v && rate.mutate(v)} label={`Rate ${outing.title}`} />
+			</PopoverContent>
+		</Popover>
 	);
 }
 
@@ -306,9 +310,10 @@ function OnDeck({ people, overdueIds, pending }: { people: Person[]; overdueIds:
 								<PersonAvatar name={p.name} photoKey={p.photoKey} stage={p.stage} />
 								<span className="min-w-0 flex-1">
 									<span className="block truncate font-semibold">{p.name}</span>
-									<span className="text-muted-foreground block truncate text-sm">{sourceLabel(p.source)}</span>
+									<span className="text-muted-foreground block truncate text-sm">
+										{stageMeta(p.stage).label} · {sourceLabel(p.source)}
+									</span>
 								</span>
-								<StageTag stage={p.stage} className="hidden sm:inline-flex" />
 								<span
 									className={cn(
 										'w-12 text-right text-sm font-semibold tabular',

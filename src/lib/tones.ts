@@ -21,6 +21,20 @@ export const TONE_SWATCH: Record<Tone, string> = {
 	ink: 'bg-ink',
 };
 
+/**
+ * The second printing ink on each stock, for display-size type only (every pair is
+ * >= 3:1, the large-text minimum). Small text stays in the stock's main ink.
+ */
+export const SECOND_INK: Record<Tone, string> = {
+	tomato: '#f6d27a',
+	teal: '#f6d27a',
+	mustard: '#4a1a1d',
+	kraft: '#4a1a1d',
+	ash: '#f6d27a',
+	claret: '#e5b33a',
+	ink: '#e5b33a',
+};
+
 export function stageTone(stage: string): Tone {
 	return stageMeta(stage).tone;
 }

@@ -114,7 +114,7 @@ function AgendaDate({ outing }: { outing: OutingWithPerson }) {
 			dimmed={cancelled}
 			onClick={() => quick.openOuting({ outing })}
 			label={`${outing.title} with ${outing.personName} at ${timeLabel(outing.startsAt)}${state}. Edit.`}
-			className={cn('min-h-36', cancelled && '[&_h3]:line-through [&_h3]:decoration-2')}
+			className={cn('min-h-36', cancelled && '[&_[role=heading]]:line-through [&_[role=heading]]:decoration-2')}
 			footer={
 				done ? (
 					<span className="flex items-center justify-between gap-2">
@@ -128,14 +128,16 @@ function AgendaDate({ outing }: { outing: OutingWithPerson }) {
 				) : undefined
 			}
 		>
-			<p className="text-[0.95rem] font-medium">
+			<span className="block text-[0.95rem] font-medium">
 				with <span className="font-bold">{outing.personName}</span>
-			</p>
-			<p className="mt-auto flex flex-wrap items-baseline gap-x-3 pt-2 text-sm font-semibold">
-				<span className="tabular">{timeLabel(outing.startsAt)}</span>
+			</span>
+			<span className="mt-auto flex flex-wrap items-baseline gap-x-3 pt-2 text-sm font-semibold">
+				<span className="font-display text-ink-2 text-xl leading-none tracking-[0.03em] uppercase">
+					{timeLabel(outing.startsAt).replace(' ', '')}
+				</span>
 				{outing.location && <span className="font-normal opacity-85">{outing.location}</span>}
 				{cancelled && <span>Called off</span>}
-			</p>
+			</span>
 		</Matchbook>
 	);
 }

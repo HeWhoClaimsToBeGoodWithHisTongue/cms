@@ -19,14 +19,15 @@ const q = (v) => (v == null ? 'NULL' : typeof v === 'number' ? String(v) : `'${S
 
 const RANK = { matched: 0, talking: 1, dating: 2, exclusive: 3, ghosted: -1, ended: -1 };
 
-// All fictional.
+// All fictional: invented names and invented venues. Every person is tagged `sample`,
+// which makes the app show a "Sample data" marker until they're deleted.
 const people = [
 	{ name: 'Maya R.', stage: 'dating', peak: 2, source: 'hinge', vibe: 5, met: -62, last: -2, nudge: 5, tags: ['funny', 'wine nerd'], notes: 'Sister is called Ines. Hates coriander. Wants to do the Sunday market.', ig: 'maya.r.makes' },
 	{ name: 'Jordan K.', stage: 'talking', peak: 1, source: 'friends', vibe: 3, met: -30, last: -9, nudge: 5, tags: ['climber'], notes: "Met at Lena's birthday. Training for a half marathon." },
 	{ name: 'Theo B.', stage: 'exclusive', peak: 3, source: 'bumble', vibe: 4, met: -190, last: -1, nudge: 3, tags: ['dog person', 'cooks'], notes: 'Dog is called Biscuit. Allergic to shellfish.' },
 	{ name: 'Priya S.', stage: 'dating', peak: 2, source: 'raya', vibe: 4, met: -45, last: -4, nudge: 7, tags: ['jazz', 'early riser'], notes: 'Plays the double bass. Saturday gigs most weeks.' },
 	{ name: 'Sam O.', stage: 'matched', peak: 0, source: 'hinge', vibe: null, met: -3, last: -3, nudge: 4, tags: [], notes: null },
-	{ name: 'Noor A.', stage: 'talking', peak: 1, source: 'instagram', vibe: 4, met: -12, last: -1, nudge: 5, tags: ['film photography'], notes: 'Shoots on a Pentax. Wants to see the Hockney show.' },
+	{ name: 'Noor A.', stage: 'talking', peak: 1, source: 'instagram', vibe: 4, met: -12, last: -1, nudge: 5, tags: ['film photography'], notes: 'Shoots on a Pentax. Wants to see the photography show.' },
 	{ name: 'Elena V.', stage: 'ghosted', peak: 2, source: 'tinder', vibe: 3, met: -120, last: -41, nudge: null, tags: [], notes: 'Three great dates, then nothing. Fair enough.' },
 	{ name: 'Kofi M.', stage: 'ended', peak: 2, source: 'work', vibe: 3, met: -240, last: -96, nudge: null, tags: ['runner'], notes: 'Ended on good terms. Still say hi at conferences.' },
 	{ name: 'Lucía F.', stage: 'matched', peak: 0, source: 'bumble', vibe: null, met: -6, last: -6, nudge: 4, tags: ['architect'], notes: null },
@@ -39,23 +40,23 @@ const byName = Object.fromEntries(people.map((p) => [p.name.split(' ')[0], p]));
 
 // [person, title, days from today, hour, status, rating, spend, location]
 const outingRows = [
-	['Maya', 'Natural wine at Bar Brutal', 0, 20, 'planned', null, null, 'Carrer de la Riera Baixa'],
-	['Theo', 'Climbing at The Arch', 3, 11, 'planned', null, null, 'Bermondsey'],
-	['Priya', 'Late show at the Vortex', 5, 21, 'planned', null, null, 'Dalston'],
-	['Noor', 'Hockney exhibition', 8, 14, 'planned', null, null, null],
+	['Maya', 'Natural wine at Vinyl & Vine', 0, 20, 'planned', null, null, 'Old town'],
+	['Theo', 'Climbing at Crux Hall', 3, 11, 'planned', null, null, 'By the canal'],
+	['Priya', 'Late show at the Blue Lantern', 5, 21, 'planned', null, null, 'Northside'],
+	['Noor', 'Gallery late at the Ostrander', 8, 14, 'planned', null, null, null],
 	['Dev', 'Ramen and a walk', -1, 19, 'planned', null, null, null],
-	['Maya', 'Tapas at Cal Pep', -4, 21, 'done', 4, 62.5, null],
+	['Maya', 'Tapas at Casa Pimiento', -4, 21, 'done', 4, 62.5, null],
 	['Theo', "Cooking at Theo's", -6, 19, 'done', 5, 24, null],
-	['Priya', 'Jazz at Ronnie’s', -9, 21, 'done', 5, 48, 'Soho'],
+	['Priya', 'Jazz at the Low Note', -9, 21, 'done', 5, 48, 'Downtown'],
 	['Dev', 'Bouldering, then pints', -13, 19, 'done', 3, 18, null],
 	['Maya', 'Picnic in the park', -17, 13, 'done', 4, 15, null],
 	['Jordan', 'Coffee that turned into lunch', -24, 11, 'done', 3, 21, null],
 	['Theo', 'Sunday roast', -27, 13, 'done', 4, 55, null],
-	['Elena', 'Cocktails at Satan’s Whiskers', -48, 20, 'done', 4, 70, null],
+	['Elena', 'Cocktails at the Copper Owl', -48, 20, 'done', 4, 70, null],
 	['Elena', 'Comedy night', -55, 20, 'done', 5, 36, null],
 	['Theo', 'Weekend in Margate', -70, 10, 'done', 5, 210, null],
-	['Kofi', 'Dinner at Brat', -110, 20, 'done', 3, 120, null],
-	['Imogen', 'Drinks at the Lexington', -76, 20, 'done', 2, 28, null],
+	['Kofi', 'Dinner at Ember & Salt', -110, 20, 'done', 3, 120, null],
+	['Imogen', 'Drinks at the Gilded Pike', -76, 20, 'done', 2, 28, null],
 	['Theo', 'First date: pizza', -185, 19, 'done', 4, 34, null],
 	['Kofi', 'Gallery late', -150, 18, 'done', 4, 12, null],
 	['Elena', 'First drink', -62, 19, 'done', 3, 22, null],
@@ -95,7 +96,7 @@ for (const p of people) {
 		firedAt: dueAt <= now ? dueAt : null,
 	});
 }
-reminders.push({ kind: 'custom', personId: byName.Priya.id, outingId: null, message: 'Get tickets for the Vortex before they sell out', dueAt: at(1, 10), firedAt: null });
+reminders.push({ kind: 'custom', personId: byName.Priya.id, outingId: null, message: 'Get tickets for the Blue Lantern before they sell out', dueAt: at(1, 10), firedAt: null });
 
 const sql = [
 	'DELETE FROM reminders;',
@@ -104,7 +105,7 @@ const sql = [
 	...people.map(
 		(p) =>
 			`INSERT INTO people (id, name, source, stage, peak_rank, position, vibe, instagram, met_on, tags, notes, nudge_every_days, last_contacted_at, created_at, updated_at) VALUES (${[
-				p.id, p.name, p.source, p.stage, Math.max(p.peak, RANK[p.stage]), p.position, p.vibe, p.ig ?? null, isoDay(at(p.met, 12)), JSON.stringify(p.tags), p.notes, p.nudge, at(p.last, 12), at(p.met, 12), now,
+				p.id, p.name, p.source, p.stage, Math.max(p.peak, RANK[p.stage]), p.position, p.vibe, p.ig ?? null, isoDay(at(p.met, 12)), JSON.stringify(['sample', ...p.tags]), p.notes, p.nudge, at(p.last, 12), at(p.met, 12), now,
 			].map(q).join(', ')});`,
 	),
 	...outings.map(

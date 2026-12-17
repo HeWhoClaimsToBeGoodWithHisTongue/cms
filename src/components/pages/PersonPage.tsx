@@ -44,7 +44,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { STAGES, sourceLabel, stageMeta, type Stage } from '@/lib/domain';
-import { dayLabel, shortDate, sinceSentence, timeLabel, whenLabel } from '@/lib/client/format';
+import { dayLabel, money, shortDate, sinceSentence, timeLabel, whenLabel } from '@/lib/client/format';
 import { useAppMutation } from '@/lib/client/mutations';
 import { personQuery } from '@/lib/client/query';
 import { coverTone, TONE_CLASS } from '@/lib/tones';
@@ -425,7 +425,7 @@ function Timeline({ person, outings }: { person: Person; outings: Outing[] }) {
 				<p className="text-muted-foreground text-sm tabular">
 					{past.filter((o) => o.status === 'done').length} kept
 					{avg != null && ` · ${avg.toFixed(1)} average`}
-					{spend > 0 && ` · ${Math.round(spend)} spent`}
+					{spend > 0 && ` · ${money(spend)} spent`}
 				</p>
 			</div>
 
@@ -450,10 +450,12 @@ function Timeline({ person, outings }: { person: Person; outings: Outing[] }) {
 									onClick={() => quick.openOuting({ outing: o })}
 									label={`${o.title}, ${dayLabel(o.startsAt)} at ${timeLabel(o.startsAt)}. Edit.`}
 								>
-									<p className="text-sm font-semibold">
-										{dayLabel(o.startsAt)} · <span className="tabular">{timeLabel(o.startsAt)}</span>
-										{o.location && <span className="font-normal opacity-85"> · {o.location}</span>}
-									</p>
+									<span className="mt-auto flex flex-wrap items-baseline gap-x-3 pt-2 text-sm font-semibold">
+										<span className="font-display text-ink-2 text-xl leading-none tracking-[0.03em] uppercase">
+											{dayLabel(o.startsAt)} {timeLabel(o.startsAt).replace(' ', '')}
+										</span>
+										{o.location && <span className="font-normal opacity-85">{o.location}</span>}
+									</span>
 								</Matchbook>
 							))}
 						</div>
@@ -480,7 +482,7 @@ function Timeline({ person, outings }: { person: Person; outings: Outing[] }) {
 										)
 									}
 								>
-									<p className="mt-auto text-xs font-semibold opacity-90">{shortDate(o.startsAt)}</p>
+									<span className="block mt-auto text-xs font-semibold opacity-90">{shortDate(o.startsAt)}</span>
 								</Matchbook>
 							))}
 						</div>

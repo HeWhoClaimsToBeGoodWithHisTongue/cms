@@ -1,3 +1,4 @@
+import { PUBLIC_CURRENCY } from 'astro:env/client';
 import { differenceInCalendarDays, format, isToday, isTomorrow } from 'date-fns';
 import { DAY_MS } from '../domain';
 
@@ -52,13 +53,19 @@ export function dayKey(d: Date | number) {
 	return format(d, 'yyyy-MM-dd');
 }
 
-/** Amounts without a currency symbol (the app doesn't assume one). Totals round to whole units. */
+/** Money in the configured currency (PUBLIC_CURRENCY). Totals round to whole units. */
 export function money(value: number | null | undefined, { exact = false } = {}) {
 	if (value == null) return '—';
-	return new Intl.NumberFormat(undefined, {
-		minimumFractionDigits: exact && value % 1 !== 0 ? 2 : 0,
-		maximumFractionDigits: exact ? 2 : 0,
-	}).format(value);
+	try {
+		return new Intl.NumberFormat(undefined, {
+			style: 'currency',
+			currency: PUBLIC_CURRENCY,
+			minimumFractionDigits: exact && value % 1 !== 0 ? 2 : 0,
+			maximumFractionDigits: exact ? 2 : 0,
+		}).format(value);
+	} catch {
+		return new Intl.NumberFormat(undefined, { maximumFractionDigits: exact ? 2 : 0 }).format(value);
+	}
 }
 
 export function initials(name: string) {

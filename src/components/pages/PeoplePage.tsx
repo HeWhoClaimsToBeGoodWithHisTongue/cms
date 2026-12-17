@@ -21,12 +21,11 @@ import { AppShell } from '@/components/app/AppShell';
 import { useQuickActions } from '@/components/app/QuickActions';
 import { MatchRating } from '@/components/rolodex/MatchRating';
 import { PersonAvatar } from '@/components/rolodex/PersonAvatar';
-import { StageTag } from '@/components/rolodex/StageTag';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { STAGES, sourceLabel, type Stage } from '@/lib/domain';
+import { STAGES, sourceLabel, stageMeta, type Stage } from '@/lib/domain';
 import { dayLabel, daysSince, sinceLabel } from '@/lib/client/format';
 import { keys, peopleQuery, upcomingOutingsQuery } from '@/lib/client/query';
 import { TONE_SWATCH } from '@/lib/tones';
@@ -273,10 +272,9 @@ function People() {
 											<span className="truncate font-semibold">{p.name}</span>
 										</span>
 										<span className="text-muted-foreground block truncate text-sm">
-											{p.nextDate ? `Next: ${dayLabel(p.nextDate)}` : sourceLabel(p.source)}
+											{stageMeta(p.stage).label} · {p.nextDate ? `next date ${dayLabel(p.nextDate).toLowerCase()}` : sourceLabel(p.source)}
 										</span>
 									</span>
-									<StageTag stage={p.stage} />
 									<span
 										className={cn(
 											'w-10 text-right text-sm font-semibold tabular',
@@ -351,9 +349,7 @@ function People() {
 												</span>
 											</a>
 										</td>
-										<td className="px-3">
-											<StageTag stage={p.stage} />
-										</td>
+										<td className="px-3 font-medium">{stageMeta(p.stage).label}</td>
 										<td className="text-muted-foreground px-3">{sourceLabel(p.source)}</td>
 										<td className="px-3">
 											{p.vibe ? <MatchRating value={p.vibe} label="Spark" matchClassName="h-4 w-1.5" /> : <span className="text-muted-foreground">—</span>}
