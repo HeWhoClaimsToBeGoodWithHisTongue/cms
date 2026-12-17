@@ -110,7 +110,8 @@ function NextDate({ outing }: { outing: OutingWithPerson }) {
 	const stock = coverTone(outing.id);
 	return (
 		<Matchbook
-			tone={stock === 'teal' ? 'tomato' : stock}
+			// Never teal (the quiet plate below owns it) or kraft (the striker would vanish into it).
+			tone={stock === 'teal' || stock === 'kraft' ? 'tomato' : stock}
 			title={outing.title}
 			size="lg"
 			onClick={() => quick.openOuting({ outing })}
