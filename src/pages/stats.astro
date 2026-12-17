@@ -1,0 +1,12 @@
+---
+import StatsPage from '../components/pages/StatsPage';
+import AppFallback from '../components/shell/AppFallback.astro';
+import Layout from '../layouts/Layout.astro';
+---
+
+<!-- Stats bucket by the viewer's timezone, so they're fetched in the browser. -->
+<Layout title="Stats">
+	<StatsPage client:only="react">
+		<AppFallback slot="fallback" />
+	</StatsPage>
+</Layout>

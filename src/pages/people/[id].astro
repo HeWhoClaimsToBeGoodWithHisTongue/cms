@@ -1,0 +1,23 @@
+---
+import PersonPage from '../../components/pages/PersonPage';
+import AppFallback from '../../components/shell/AppFallback.astro';
+import Layout from '../../layouts/Layout.astro';
+import { keys } from '../../lib/client/query';
+import { getDb } from '../../server/db';
+import { prefetch } from '../../server/prefetch';
+import { getPersonDetail } from '../../server/services/people';
+
+const id = Astro.params.id!;
+const detail = await getPersonDetail(getDb(), id);
+if (!detail) return Astro.rewrite('/404');
+
+const state = await prefetch(async (client) => {
+	client.setQueryData(keys.person(id), detail);
+});
+---
+
+<Layout title={detail.person.name}>
+	<PersonPage client:only="react" id={id} state={state}>
+		<AppFallback slot="fallback" />
+	</PersonPage>
+</Layout>

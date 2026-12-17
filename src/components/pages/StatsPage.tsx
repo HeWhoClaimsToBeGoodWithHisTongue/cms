@@ -1,0 +1,397 @@
+import { useQuery, type DehydratedState } from '@tanstack/react-query';
+import { format, parse } from 'date-fns';
+import type { ReactNode } from 'react';
+import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts';
+import { AppShell } from '@/components/app/AppShell';
+import { MatchRating } from '@/components/rolodex/MatchRating';
+import { PersonAvatar } from '@/components/rolodex/PersonAvatar';
+import { StageTag } from '@/components/rolodex/StageTag';
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart';
+import { Skeleton } from '@/components/ui/skeleton';
+import { sourceLabel, stageMeta } from '@/lib/domain';
+import { money } from '@/lib/client/format';
+import { statsQuery } from '@/lib/client/query';
+import { cn } from '@/lib/utils';
+import type { Stats } from '@/server/services/stats';
+
+export default function StatsPage({ state }: { state?: DehydratedState }) {
+	return (
+		<AppShell active="stats" title="Stats" state={state}>
+			<StatsView />
+		</AppShell>
+	);
+}
+
+function StatsView() {
+	const { data, isPending, isError } = useQuery(statsQuery());
+
+	if (isPending) {
+		return (
+			<div className="grid gap-4">
+				<Skeleton className="h-24 rounded-md" />
+				<div className="grid gap-4 lg:grid-cols-2">
+					<Skeleton className="h-72 rounded-md" />
+					<Skeleton className="h-72 rounded-md" />
+				</div>
+			</div>
+		);
+	}
+	if (isError || !data) {
+		return <p className="text-muted-foreground">Couldn't crunch the numbers just now. Try again in a moment.</p>;
+	}
+
+	const everDated = data.monthly.some((m) => m.dates > 0);
+
+	return (
+		<div className="flex flex-col gap-6">
+			<Kpis stats={data} />
+			{!everDated && (
+				<p className="bg-card text-muted-foreground rounded-md border px-4 py-3 text-sm text-pretty">
+					No dates logged in the last year. The charts fill in as you mark dates as happened.
+				</p>
+			)}
+			<div className="grid items-start gap-6 lg:grid-cols-2">
+				<DatesPerMonth stats={data} />
+				<RatingByMonth stats={data} />
+				<Funnel stats={data} />
+				<Sources stats={data} />
+				<StandingNow stats={data} />
+				<BestDates stats={data} />
+			</div>
+			<p className="text-muted-foreground text-xs">Updated {format(data.generatedAt, 'HH:mm')}. Numbers refresh a few minutes after changes.</p>
+		</div>
+	);
+}
+
+function Kpis({ stats }: { stats: Stats }) {
+	const t = stats.totals;
+	const tiles: { label: string; value: ReactNode; note?: ReactNode }[] = [
+		{ label: 'Dates this month', value: t.datesThisMonth, note: `Planned or happened · ${t.datesLast30} in the last 30 days` },
+		{
+			label: 'Average date',
+			value: t.avgRating ? t.avgRating.toFixed(1) : '—',
+			note: t.avgRating ? <MatchRating value={Math.round(t.avgRating)} matchClassName="h-4 w-1.5" /> : 'Rate a date to start',
+		},
+		{ label: 'Seeing now', value: t.datingNow, note: `${t.active} in play` },
+		{ label: 'Spent this year', value: money(t.spendThisYear), note: 'On dates marked as happened' },
+		{
+			label: 'Ghost rate',
+			value: t.ghostRate == null ? '—' : `${Math.round(t.ghostRate * 100)}%`,
+			note: 'Of everyone in the book',
+		},
+	];
+	return (
+		<dl className="bg-card grid grid-cols-2 divide-x divide-y rounded-md border sm:grid-cols-3 lg:grid-cols-5 lg:divide-y-0 [&>*:nth-child(2n+1)]:border-l-0 sm:[&>*:nth-child(2n+1)]:border-l sm:[&>*:nth-child(3n+1)]:border-l-0 lg:[&>*:nth-child(3n+1)]:border-l lg:[&>*:first-child]:border-l-0 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1">
+			{tiles.map((tile) => (
+				<div key={tile.label} className="flex flex-col gap-1 p-4">
+					<dt className="text-muted-foreground text-sm">{tile.label}</dt>
+					<dd className="text-[1.75rem] leading-tight font-semibold">{tile.value}</dd>
+					{tile.note && <dd className="text-muted-foreground text-xs">{tile.note}</dd>}
+				</div>
+			))}
+		</dl>
+	);
+}
+
+function ChartCard({
+	title,
+	description,
+	table,
+	children,
+	className,
+}: {
+	title: string;
+	description: string;
+	table?: ReactNode;
+	children: ReactNode;
+	className?: string;
+}) {
+	return (
+		<section className={cn('bg-card flex flex-col rounded-md border p-4 sm:p-5', className)}>
+			<h2 className="font-display text-xl tracking-[0.05em] uppercase">{title}</h2>
+			<p className="text-muted-foreground mt-0.5 mb-4 text-sm">{description}</p>
+			<div className="flex-1">{children}</div>
+			{table && (
+				<details className="group mt-3 border-t pt-2 text-sm">
+					<summary className="text-muted-foreground hover:text-foreground w-fit cursor-pointer py-1 font-medium">
+						See the numbers
+					</summary>
+					<div className="mt-2 overflow-x-auto">{table}</div>
+				</details>
+			)}
+		</section>
+	);
+}
+
+function DataTable({ head, rows }: { head: string[]; rows: (string | number)[][] }) {
+	return (
+		<table className="w-full text-sm">
+			<thead>
+				<tr className="text-muted-foreground text-left">
+					{head.map((h, i) => (
+						<th key={h} scope="col" className={cn('py-1 pr-3 font-medium', i > 0 && 'text-right')}>
+							{h}
+						</th>
+					))}
+				</tr>
+			</thead>
+			<tbody className="divide-y">
+				{rows.map((r) => (
+					<tr key={String(r[0])}>
+						{r.map((cell, i) => (
+							<td key={i} className={cn('py-1.5 pr-3', i > 0 && 'text-right tabular')}>
+								{cell}
+							</td>
+						))}
+					</tr>
+				))}
+			</tbody>
+		</table>
+	);
+}
+
+const monthName = (key: string, pattern = 'MMM') => format(parse(key, 'yyyy-MM', new Date()), pattern);
+
+const datesConfig = { dates: { label: 'Dates', color: 'var(--chart-accent)' } } satisfies ChartConfig;
+const ratingConfig = { avgRating: { label: 'Average rating', color: 'var(--chart-line)' } } satisfies ChartConfig;
+
+function DatesPerMonth({ stats }: { stats: Stats }) {
+	const data = stats.monthly.map((m) => ({ ...m, label: monthName(m.month) }));
+	return (
+		<ChartCard
+			title="Dates per month"
+			description="Dates that happened, over the last twelve months."
+			table={<DataTable head={['Month', 'Dates']} rows={stats.monthly.map((m) => [monthName(m.month, 'MMMM yyyy'), m.dates])} />}
+		>
+			<ChartContainer config={datesConfig} className="aspect-auto h-56 w-full">
+				<BarChart data={data} margin={{ top: 20, right: 4, left: -24, bottom: 0 }} accessibilityLayer>
+					<CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="0" />
+					<XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} interval="preserveStartEnd" minTickGap={8} />
+					<YAxis allowDecimals={false} tickLine={false} axisLine={false} width={44} />
+					<ChartTooltip
+						cursor={{ fill: 'var(--muted)' }}
+						content={
+							<ChartTooltipContent
+								labelFormatter={(_, payload) => {
+									const month = payload?.[0]?.payload?.month as string | undefined;
+									return month ? monthName(month, 'MMMM yyyy') : '';
+								}}
+							/>
+						}
+					/>
+					<Bar dataKey="dates" fill="var(--color-dates)" radius={[4, 4, 0, 0]} maxBarSize={24} />
+				</BarChart>
+			</ChartContainer>
+		</ChartCard>
+	);
+}
+
+function RatingByMonth({ stats }: { stats: Stats }) {
+	const data = stats.monthly.map((m) => ({ ...m, label: monthName(m.month) }));
+	const rated = stats.monthly.filter((m) => m.avgRating != null);
+	return (
+		<ChartCard
+			title="How they went"
+			description="Average rating out of five, by month. Gaps are months with nothing rated."
+			table={
+				<DataTable
+					head={['Month', 'Average']}
+					rows={stats.monthly.map((m) => [monthName(m.month, 'MMMM yyyy'), m.avgRating == null ? '—' : m.avgRating.toFixed(1)])}
+				/>
+			}
+		>
+			{rated.length === 0 ? (
+				<p className="text-muted-foreground grid h-56 place-items-center text-sm">Nothing rated yet.</p>
+			) : (
+				<ChartContainer config={ratingConfig} className="aspect-auto h-56 w-full">
+					<LineChart data={data} margin={{ top: 12, right: 12, left: -24, bottom: 0 }} accessibilityLayer>
+						<CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="0" />
+						<XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} interval="preserveStartEnd" minTickGap={8} />
+						<YAxis domain={[1, 5]} ticks={[1, 2, 3, 4, 5]} tickLine={false} axisLine={false} width={44} />
+						<ChartTooltip
+							cursor={{ stroke: 'var(--border)' }}
+							content={
+								<ChartTooltipContent
+									labelFormatter={(_, payload) => {
+										const month = payload?.[0]?.payload?.month as string | undefined;
+										return month ? monthName(month, 'MMMM yyyy') : '';
+									}}
+								/>
+							}
+						/>
+						<Line
+							dataKey="avgRating"
+							type="monotone"
+							stroke="var(--color-avgRating)"
+							strokeWidth={2}
+							strokeLinecap="round"
+							strokeLinejoin="round"
+							connectNulls={false}
+							dot={{ r: 4, fill: 'var(--color-avgRating)', stroke: 'var(--card)', strokeWidth: 2 }}
+							activeDot={{ r: 6, fill: 'var(--color-avgRating)', stroke: 'var(--card)', strokeWidth: 2 }}
+						/>
+					</LineChart>
+				</ChartContainer>
+			)}
+		</ChartCard>
+	);
+}
+
+/** Name, bar and figure per row, bars on one baseline. One hue; the track is a lighter step of it. */
+function MeterRow({
+	label,
+	value,
+	max,
+	fill,
+	figure,
+}: {
+	label: ReactNode;
+	value: number;
+	max: number;
+	/** Part of `value` drawn in the accent; the rest shows as track. Defaults to all of it. */
+	fill?: number;
+	figure: ReactNode;
+}) {
+	const total = max > 0 ? (value / max) * 100 : 0;
+	const filled = max > 0 ? ((fill ?? value) / max) * 100 : 0;
+	return (
+		<li className="grid grid-cols-[7rem_1fr_auto] items-center gap-3 py-2 sm:grid-cols-[8.5rem_1fr_auto]">
+			<span className="min-w-0 truncate text-sm font-medium">{label}</span>
+			<span className="relative h-2.5" aria-hidden>
+				<span className="bg-chart-track absolute inset-y-0 left-0 rounded-full" style={{ width: `${total}%` }} />
+				<span className="bg-chart-accent absolute inset-y-0 left-0 rounded-full" style={{ width: `${filled}%` }} />
+			</span>
+			<span className="text-right text-sm tabular">{figure}</span>
+		</li>
+	);
+}
+
+function Funnel({ stats }: { stats: Stats }) {
+	const top = stats.funnel[0]?.count ?? 0;
+	return (
+		<ChartCard
+			title="The funnel"
+			description="Everyone who ever reached each stage, from first match onwards."
+			table={
+				<DataTable
+					head={['Stage', 'People', 'Of matches']}
+					rows={stats.funnel.map((f) => [stageMeta(f.stage).label, f.count, top ? `${Math.round((f.count / top) * 100)}%` : '—'])}
+				/>
+			}
+		>
+			<ul className="divide-y">
+				{stats.funnel.map((f) => (
+					<MeterRow
+						key={f.stage}
+						label={<StageTag stage={f.stage} />}
+						value={f.count}
+						max={top}
+						figure={
+							<>
+								<span className="font-semibold">{f.count}</span>
+								<span className="text-muted-foreground ml-2 inline-block w-10">{top ? `${Math.round((f.count / top) * 100)}%` : '—'}</span>
+							</>
+						}
+					/>
+				))}
+			</ul>
+		</ChartCard>
+	);
+}
+
+function Sources({ stats }: { stats: Stats }) {
+	const max = Math.max(0, ...stats.bySource.map((s) => s.count));
+	return (
+		<ChartCard
+			title="Where they come from"
+			description="People by where you met. The solid part got as far as a date."
+			table={
+				<DataTable
+					head={['Met via', 'People', 'Got to a date']}
+					rows={stats.bySource.map((s) => [sourceLabel(s.source), s.count, s.reachedDating])}
+				/>
+			}
+		>
+			{stats.bySource.length === 0 ? (
+				<p className="text-muted-foreground text-sm">Nobody yet.</p>
+			) : (
+				<ul className="divide-y">
+					{stats.bySource.map((s) => (
+						<MeterRow
+							key={s.source}
+							label={sourceLabel(s.source)}
+							value={s.count}
+							fill={s.reachedDating}
+							max={max}
+							figure={
+								<>
+									<span className="font-semibold">{s.reachedDating}</span>
+									<span className="text-muted-foreground"> of {s.count}</span>
+								</>
+							}
+						/>
+					))}
+				</ul>
+			)}
+		</ChartCard>
+	);
+}
+
+function StandingNow({ stats }: { stats: Stats }) {
+	const total = stats.byStage.reduce((sum, s) => sum + s.count, 0);
+	const max = Math.max(0, ...stats.byStage.map((s) => s.count));
+	return (
+		<ChartCard
+			title="Where everyone stands"
+			description="Everyone in the book right now, archived people aside."
+			table={
+				<DataTable
+					head={['Stage', 'People', 'Share']}
+					rows={stats.byStage.map((s) => [stageMeta(s.stage).label, s.count, total ? `${Math.round((s.count / total) * 100)}%` : '—'])}
+				/>
+			}
+		>
+			<ul className="divide-y">
+				{stats.byStage.map((s) => (
+					<MeterRow
+						key={s.stage}
+						label={<StageTag stage={s.stage} />}
+						value={s.count}
+						max={max}
+						figure={
+							<>
+								<span className="font-semibold">{s.count}</span>
+								<span className="text-muted-foreground ml-2 inline-block w-10">{total ? `${Math.round((s.count / total) * 100)}%` : '—'}</span>
+							</>
+						}
+					/>
+				))}
+			</ul>
+		</ChartCard>
+	);
+}
+
+function BestDates({ stats }: { stats: Stats }) {
+	return (
+		<ChartCard title="Best company" description="Highest average rating across dates that happened.">
+			{stats.topRated.length === 0 ? (
+				<p className="text-muted-foreground text-sm">Rate a few dates and the leaderboard appears.</p>
+			) : (
+				<ol className="divide-y">
+					{stats.topRated.map((p) => (
+						<li key={p.id}>
+							<a href={`/people/${p.id}`} className="hover:bg-muted/60 -mx-2 flex items-center gap-3 rounded-md px-2 py-2 transition-colors">
+								<PersonAvatar name={p.name} photoKey={p.photoKey} size="sm" stage="dating" />
+								<span className="min-w-0 flex-1 truncate font-medium">{p.name}</span>
+								<MatchRating value={Math.round(p.avgRating)} matchClassName="h-4 w-1.5" />
+								<span className="text-muted-foreground w-24 text-right text-sm tabular">
+									{p.avgRating.toFixed(1)} · {p.dates} {p.dates === 1 ? 'date' : 'dates'}
+								</span>
+							</a>
+						</li>
+					))}
+				</ol>
+			)}
+		</ChartCard>
+	);
+}

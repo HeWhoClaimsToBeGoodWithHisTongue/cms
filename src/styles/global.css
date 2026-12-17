@@ -48,6 +48,9 @@
     --color-chart-3: var(--chart-3);
     --color-chart-2: var(--chart-2);
     --color-chart-1: var(--chart-1);
+    --color-chart-accent: var(--chart-accent);
+    --color-chart-track: var(--chart-track);
+    --color-chart-line: var(--chart-line);
     --color-ring: var(--ring);
     --color-input: var(--input);
     --color-border: var(--border);
@@ -127,6 +130,10 @@
     --chart-3: #e5b33a;
     --chart-4: #c4a47a;
     --chart-5: #7a2e33;
+    /* Charts use one hue per view (validated: >= 4.5:1 on the card surface). */
+    --chart-accent: #c2381f;
+    --chart-track: color-mix(in oklab, #c2381f 18%, #fbf8f3);
+    --chart-line: #1f6f78;
 
     --sidebar: #4a1a1d;
     --sidebar-foreground: #f4efe6;
@@ -167,6 +174,10 @@
 
     --striker: #8c6a42;
     --striker-rib: #6b5032;
+
+    --chart-accent: #e36a52;
+    --chart-track: color-mix(in oklab, #e36a52 22%, #211a17);
+    --chart-line: #4fa3ad;
 
     --sidebar: #3a1417;
     --sidebar-foreground: #f4efe6;
