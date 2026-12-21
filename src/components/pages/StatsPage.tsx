@@ -58,6 +58,7 @@ function StatsView() {
 				<Sources stats={data} />
 				<StandingNow stats={data} />
 				<BestDates stats={data} />
+				<UsualSpots stats={data} />
 			</div>
 			<p className="text-muted-foreground text-xs">Updated {format(data.generatedAt, 'HH:mm')}. Numbers refresh a few minutes after changes.</p>
 		</div>
@@ -399,6 +400,43 @@ function BestDates({ stats }: { stats: Stats }) {
 								<MatchRating value={Math.round(p.avgRating)} matchClassName="h-4 w-1.5" />
 								<span className="text-muted-foreground w-24 text-right text-sm tabular">
 									{p.avgRating.toFixed(1)} · {p.dates} {p.dates === 1 ? 'date' : 'dates'}
+								</span>
+							</a>
+						</li>
+					))}
+				</ol>
+			)}
+		</ChartCard>
+	);
+}
+
+function UsualSpots({ stats }: { stats: Stats }) {
+	// Stats cached before places existed have no `places`; they expire within minutes.
+	const places = stats.places;
+	if (!places) return null;
+	const summary = places.saved
+		? `${places.saved} saved ${places.saved === 1 ? 'place' : 'places'}${
+				places.shared ? `, ${places.shared} you've been to with more than one person` : ''
+			}.`
+		: 'The places you keep going back to.';
+	return (
+		<ChartCard title="Usual spots" description={summary}>
+			{places.top.length === 0 ? (
+				<p className="text-muted-foreground text-sm">Pick a place when you plan a date and your regulars show up here.</p>
+			) : (
+				<ol className="divide-y">
+					{places.top.map((p) => (
+						<li key={p.id}>
+							<a href={`/places/${p.id}`} className="hover:bg-muted/60 -mx-2 flex items-center gap-3 rounded-md px-2 py-2 transition-colors">
+								<span className="min-w-0 flex-1">
+									<span className="block truncate font-medium">{p.name}</span>
+									{p.area && <span className="text-muted-foreground block truncate text-xs">{p.area}</span>}
+								</span>
+								<span className="w-14 shrink-0">
+									{p.avgRating ? <MatchRating value={Math.round(p.avgRating)} matchClassName="h-4 w-1.5" /> : null}
+								</span>
+								<span className="text-muted-foreground shrink-0 text-right text-sm whitespace-nowrap tabular">
+									{p.dates} {p.dates === 1 ? 'date' : 'dates'} · {p.people} {p.people === 1 ? 'person' : 'people'}
 								</span>
 							</a>
 						</li>

@@ -1,0 +1,26 @@
+---
+import PlacePage from '../../components/pages/PlacePage';
+import AppFallback from '../../components/shell/AppFallback.astro';
+import Layout from '../../layouts/Layout.astro';
+import { keys } from '../../lib/client/query';
+import { getDb } from '../../server/db';
+import { prefetch } from '../../server/prefetch';
+import { getSettings } from '../../server/services/settings';
+import { getVenueDetail, travelFromHome } from '../../server/services/venues';
+
+const id = Astro.params.id!;
+const db = getDb();
+const detail = await getVenueDetail(db, id);
+if (!detail) return Astro.rewrite('/404');
+const fromHome = await travelFromHome(detail.venue, await getSettings(db));
+
+const state = await prefetch(async (client) => {
+	client.setQueryData(keys.venue(id), { ...detail, fromHome });
+});
+---
+
+<Layout title={detail.venue.name}>
+	<PlacePage client:only="react" id={id} state={state}>
+		<AppFallback slot="fallback" />
+	</PlacePage>
+</Layout>

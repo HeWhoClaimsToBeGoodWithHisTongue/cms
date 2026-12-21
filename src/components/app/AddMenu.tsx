@@ -1,4 +1,4 @@
-import { AlarmClock, CalendarPlus, Plus, UserPlus } from 'lucide-react';
+import { AlarmClock, CalendarPlus, MapPinPlus, Plus, UserPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
 	DropdownMenu,
@@ -9,7 +9,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useQuickActions } from './QuickActions';
 
-/** The mustard "+" that adds a person, a date or a reminder from anywhere. */
+/** The mustard "+" that adds a person, a date, a reminder or a place from anywhere. */
 export function AddMenu({ tone }: { tone: 'shell' | 'page' }) {
 	const quick = useQuickActions();
 	return (
@@ -36,6 +36,9 @@ export function AddMenu({ tone }: { tone: 'shell' | 'page' }) {
 				</DropdownMenuItem>
 				<DropdownMenuItem onSelect={() => quick.openReminder()} className="h-10 gap-3">
 					<AlarmClock /> Reminder
+				</DropdownMenuItem>
+				<DropdownMenuItem onSelect={() => quick.openVenue()} className="h-10 gap-3">
+					<MapPinPlus /> New place
 				</DropdownMenuItem>
 			</DropdownMenuContent>
 		</DropdownMenu>

@@ -1,4 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { HomeTravelSheet } from '@/components/places/HomeTravelSheet';
+import { VenueSheet, type VenueSheetOptions } from '@/components/places/VenueSheet';
 import type { Outing, Person } from '@/server/db/schema';
 import { OutingSheet, type OutingSheetOptions } from './forms/OutingSheet';
 import { PersonSheet } from './forms/PersonSheet';
@@ -8,6 +10,8 @@ type QuickActions = {
 	openPerson: (person?: Person) => void;
 	openOuting: (options?: OutingSheetOptions) => void;
 	openReminder: (options?: ReminderSheetOptions) => void;
+	openVenue: (options?: VenueSheetOptions) => void;
+	openHomeTravel: () => void;
 };
 
 const Context = createContext<QuickActions | null>(null);
@@ -22,6 +26,8 @@ type Open =
 	| { kind: 'person'; person?: Person }
 	| { kind: 'outing'; options: OutingSheetOptions }
 	| { kind: 'reminder'; options: ReminderSheetOptions }
+	| { kind: 'venue'; options: VenueSheetOptions }
+	| { kind: 'home' }
 	| null;
 
 /** Hosts the create/edit sheets so any screen can open them. */
@@ -41,6 +47,8 @@ export function QuickActionsProvider({ children }: { children: ReactNode }) {
 			openPerson: (person) => show({ kind: 'person', person }),
 			openOuting: (options = {}) => show({ kind: 'outing', options }),
 			openReminder: (options = {}) => show({ kind: 'reminder', options }),
+			openVenue: (options = {}) => show({ kind: 'venue', options }),
+			openHomeTravel: () => show({ kind: 'home' }),
 		}),
 		[show],
 	);
@@ -66,6 +74,13 @@ export function QuickActionsProvider({ children }: { children: ReactNode }) {
 				options={open?.kind === 'reminder' ? open.options : {}}
 				onClose={close}
 			/>
+			<VenueSheet
+				key={`v${nonce}`}
+				open={open?.kind === 'venue'}
+				options={open?.kind === 'venue' ? open.options : {}}
+				onClose={close}
+			/>
+			<HomeTravelSheet key={`h${nonce}`} open={open?.kind === 'home'} onClose={close} />
 		</Context.Provider>
 	);
 }

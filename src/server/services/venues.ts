@@ -2,8 +2,11 @@ import { and, asc, desc, eq, getTableColumns, inArray, isNull, sql } from 'drizz
 import type { Stage } from '../../lib/domain';
 import type { VenueInput } from '../../lib/schemas';
 import { findDuplicates, normalizeVenueName, venueNameFromTitle, type VenueLike } from '../../lib/venue-identity';
+import { pinOf } from '../../lib/geo';
 import { runBatch, type Db } from '../db';
 import { outings, people, venues, type Outing, type Venue } from '../db/schema';
+import { travelBetween, type TravelEstimate } from '../maps';
+import type { Settings } from './settings';
 
 export type VenueSummary = Venue & {
 	/** Dates here that weren't cancelled. */
@@ -51,6 +54,13 @@ export async function getVenueDetail(db: Db, id: string): Promise<{ venue: Venue
 		.where(eq(outings.venueId, id))
 		.orderBy(desc(outings.startsAt));
 	return { venue, visits };
+}
+
+/** The trip from the home base, when both ends have a pin. */
+export async function travelFromHome(venue: Venue, settings: Settings): Promise<TravelEstimate | null> {
+	const home = pinOf(settings.home);
+	const here = pinOf(venue);
+	return home && here ? travelBetween(home, here, settings.travelMode) : null;
 }
 
 /** Pin bookkeeping: only Google pins carry a place ID and a fetch time (they expire after 30 days). */

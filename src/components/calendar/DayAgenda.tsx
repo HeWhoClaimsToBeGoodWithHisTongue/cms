@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils';
 import type { OutingWithPerson } from '@/server/services/outings';
 import type { ReminderWithPerson } from '@/server/services/reminders';
 import { noonOf, type DayItems } from './month';
+import { placeLine } from '@/lib/client/place';
 
 function relativeDay(day: Date, now = new Date()) {
 	const diff = differenceInCalendarDays(day, now);
@@ -135,7 +136,7 @@ function AgendaDate({ outing }: { outing: OutingWithPerson }) {
 				<span className="font-display text-ink-2 text-xl leading-none tracking-[0.03em] uppercase">
 					{timeLabel(outing.startsAt).replace(' ', '')}
 				</span>
-				{outing.location && <span className="font-normal opacity-85">{outing.location}</span>}
+				{placeLine(outing) && <span className="font-normal opacity-85">{placeLine(outing)}</span>}
 				{cancelled && <span>Called off</span>}
 			</span>
 		</Matchbook>

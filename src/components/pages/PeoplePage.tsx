@@ -19,6 +19,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown, Search, UserPlus, X } from 'lucide-rea
 import { useMemo, useState } from 'react';
 import { AppShell } from '@/components/app/AppShell';
 import { useQuickActions } from '@/components/app/QuickActions';
+import { PeoplePlacesSwitch } from '@/components/places/PeoplePlacesSwitch';
 import { MatchRating } from '@/components/rolodex/MatchRating';
 import { PersonAvatar } from '@/components/rolodex/PersonAvatar';
 import { Button } from '@/components/ui/button';
@@ -34,7 +35,7 @@ import type { Person } from '@/server/db/schema';
 
 export default function PeoplePage({ state }: { state?: DehydratedState }) {
 	return (
-		<AppShell active="people" title="People" state={state}>
+		<AppShell active="people" title="People" titleOnMobile={false} state={state}>
 			<People />
 		</AppShell>
 	);
@@ -151,6 +152,7 @@ function People() {
 
 	return (
 		<div className="flex flex-col gap-4">
+			<PeoplePlacesSwitch active="people" className="md:hidden" />
 			<div className="flex flex-col gap-3 sm:flex-row sm:items-center">
 				<div className="relative flex-1">
 					<Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />

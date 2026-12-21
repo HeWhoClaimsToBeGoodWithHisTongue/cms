@@ -17,12 +17,13 @@ import {
 	Phone,
 	Trash2,
 } from 'lucide-react';
-import { useRef, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppShell } from '@/components/app/AppShell';
 import { useQuickActions } from '@/components/app/QuickActions';
 import { Matchbook } from '@/components/rolodex/Matchbook';
 import { MatchRating } from '@/components/rolodex/MatchRating';
 import { PersonAvatar } from '@/components/rolodex/PersonAvatar';
+import { StageTag } from '@/components/rolodex/StageTag';
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -46,10 +47,14 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { STAGES, sourceLabel, stageMeta, type Stage } from '@/lib/domain';
 import { dayLabel, money, shortDate, sinceSentence, timeLabel, whenLabel } from '@/lib/client/format';
 import { useAppMutation } from '@/lib/client/mutations';
+import { placeLine } from '@/lib/client/place';
 import { personQuery } from '@/lib/client/query';
 import { coverTone, TONE_CLASS } from '@/lib/tones';
 import { cn } from '@/lib/utils';
-import type { Outing, Person, Reminder } from '@/server/db/schema';
+import type { Outing, Person, PersonEvent, Reminder } from '@/server/db/schema';
+import type { OutingPlace } from '@/server/services/outings';
+
+type PersonOuting = Outing & OutingPlace;
 
 export default function PersonPage({ id, state }: { id: string; state?: DehydratedState }) {
 	return (
@@ -83,7 +88,7 @@ function PersonDetail({ id }: { id: string }) {
 		);
 	}
 
-	const { person, outings, reminders } = data;
+	const { person, outings, reminders, events } = data;
 	return (
 		<div className="flex flex-col gap-6">
 			<a
@@ -94,7 +99,7 @@ function PersonDetail({ id }: { id: string }) {
 			</a>
 			<Profile person={person} />
 			{/* Phones lead with what you check before a date: notes, then the dates themselves. */}
-			<div className="flex flex-col gap-8 lg:grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr] lg:gap-x-10">
+			<div className="flex flex-col gap-8 lg:grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:grid-rows-[auto_auto_auto_1fr] lg:gap-x-10">
 				<div className="order-3 lg:order-none lg:col-start-1 lg:row-start-1">
 					<Facts person={person} />
 				</div>
@@ -104,7 +109,10 @@ function PersonDetail({ id }: { id: string }) {
 				<div className="order-4 lg:order-none lg:col-start-1 lg:row-start-3">
 					<PersonReminders person={person} reminders={reminders} />
 				</div>
-				<div className="order-2 lg:order-none lg:col-start-2 lg:row-span-3 lg:row-start-1">
+				<div className="order-5 lg:order-none lg:col-start-1 lg:row-start-4">
+					<History events={events} outings={outings} />
+				</div>
+				<div className="order-2 lg:order-none lg:col-start-2 lg:row-span-4 lg:row-start-1">
 					<Timeline person={person} outings={outings} />
 				</div>
 			</div>
@@ -409,7 +417,7 @@ function PersonReminders({ person, reminders }: { person: Person; reminders: Rem
 	);
 }
 
-function Timeline({ person, outings }: { person: Person; outings: Outing[] }) {
+function Timeline({ person, outings }: { person: Person; outings: PersonOuting[] }) {
 	const quick = useQuickActions();
 	const now = Date.now();
 	const upcoming = outings.filter((o) => o.status === 'planned' && o.startsAt >= now).sort((a, b) => a.startsAt - b.startsAt);
@@ -454,7 +462,7 @@ function Timeline({ person, outings }: { person: Person; outings: Outing[] }) {
 										<span className="font-display text-ink-2 text-xl leading-none tracking-[0.03em] uppercase">
 											{dayLabel(o.startsAt)} {timeLabel(o.startsAt).replace(' ', '')}
 										</span>
-										{o.location && <span className="font-normal opacity-85">{o.location}</span>}
+										{placeLine(o) && <span className="font-normal opacity-85">{placeLine(o)}</span>}
 									</span>
 								</Matchbook>
 							))}
@@ -487,6 +495,94 @@ function Timeline({ person, outings }: { person: Person; outings: Outing[] }) {
 							))}
 						</div>
 					)}
+				</>
+			)}
+		</section>
+	);
+}
+
+function historyDate(at: number) {
+	return format(at, new Date(at).getFullYear() === new Date().getFullYear() ? 'd MMM' : 'd MMM yyyy');
+}
+
+function describeEvent(e: PersonEvent): ReactNode {
+	switch (e.kind) {
+		case 'created':
+			return e.toStage ? (
+				<>
+					Added to the book as <StageTag stage={e.toStage} className="ml-1" />
+				</>
+			) : (
+				'Added to the book'
+			);
+		case 'stage':
+			return (
+				<>
+					Moved to <StageTag stage={e.toStage ?? 'matched'} className="ml-1" />
+					{e.fromStage && <span className="text-muted-foreground ml-2">from {stageMeta(e.fromStage).label}</span>}
+				</>
+			);
+		case 'contact':
+			return 'Talked';
+		case 'archived':
+			return 'Archived';
+		case 'unarchived':
+			return 'Back in the book';
+	}
+}
+
+/** Everything that's happened with this person, newest first: stage moves, chats, dates. */
+function History({ events, outings }: { events: PersonEvent[]; outings: PersonOuting[] }) {
+	const [all, setAll] = useState(false);
+	const rows = useMemo(() => {
+		const now = Date.now();
+		const out: { key: string; at: number; content: ReactNode }[] = events.map((e) => ({ key: e.id, at: e.at, content: describeEvent(e) }));
+		for (const o of outings) {
+			if (o.startsAt > now) continue;
+			out.push({
+				key: o.id,
+				at: o.startsAt,
+				content:
+					o.status === 'cancelled' ? (
+						<span className="text-muted-foreground">Called off: {o.title}</span>
+					) : (
+						<span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+							<span>
+								Date: <span className="font-medium">{o.title}</span>
+							</span>
+							{o.status === 'done' && o.rating ? (
+								<MatchRating value={o.rating} matchClassName="h-3.5 w-1.5" />
+							) : (
+								<span className="text-muted-foreground">{o.status === 'done' ? 'not rated' : 'to rate'}</span>
+							)}
+						</span>
+					),
+			});
+		}
+		return out.sort((a, b) => b.at - a.at);
+	}, [events, outings]);
+
+	const shown = all ? rows : rows.slice(0, 6);
+	return (
+		<section>
+			<h2 className="font-display mb-3 text-xl tracking-[0.05em] uppercase">History</h2>
+			{rows.length === 0 ? (
+				<p className="text-muted-foreground text-sm">Nothing logged yet.</p>
+			) : (
+				<>
+					<ol className="bg-card divide-y rounded-md border">
+						{shown.map((r) => (
+							<li key={r.key} className="flex min-h-11 items-center gap-3 px-4 py-2">
+								<span className="text-muted-foreground w-[4.5rem] shrink-0 text-sm tabular">{historyDate(r.at)}</span>
+								<span className="min-w-0 flex-1 text-sm">{r.content}</span>
+							</li>
+						))}
+					</ol>
+					{rows.length > shown.length || all ? (
+						<Button variant="ghost" className="mt-2" onClick={() => setAll((v) => !v)}>
+							{all ? 'Show less' : `Show all ${rows.length}`}
+						</Button>
+					) : null}
 				</>
 			)}
 		</section>

@@ -271,7 +271,11 @@ export const server = {
 		}),
 		get: defineAction({
 			input: idInput,
-			handler: async ({ id }) => (await venues.getVenueDetail(getDb(), id)) ?? notFound('Place'),
+			handler: async ({ id }) => {
+				const db = getDb();
+				const detail = (await venues.getVenueDetail(db, id)) ?? notFound('Place');
+				return { ...detail, fromHome: await venues.travelFromHome(detail.venue, await getSettings(db)) };
+			},
 		}),
 		create: defineAction({
 			input: venueInput,

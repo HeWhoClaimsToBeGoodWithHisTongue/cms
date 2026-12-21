@@ -20,6 +20,7 @@ import { coverTone } from '@/lib/tones';
 import { cn } from '@/lib/utils';
 import type { Person } from '@/server/db/schema';
 import type { OutingWithPerson } from '@/server/services/outings';
+import { placeLine } from '@/lib/client/place';
 
 export default function TodayPage({ state }: { state?: DehydratedState }) {
 	return (
@@ -124,7 +125,7 @@ function NextDate({ outing }: { outing: OutingWithPerson }) {
 				<span className="font-display text-ink-2 text-[1.6rem] leading-none tracking-[0.03em] uppercase">
 					{dayLabel(outing.startsAt)} {timeLabel(outing.startsAt).replace(' ', '')}
 				</span>
-				{outing.location && <span className="font-normal opacity-85">{outing.location}</span>}
+				{placeLine(outing) && <span className="font-normal opacity-85">{placeLine(outing)}</span>}
 			</span>
 		</Matchbook>
 	);

@@ -1,0 +1,282 @@
+import { useForm } from '@tanstack/react-form';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { actions } from 'astro:actions';
+import { Trash2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { z } from 'zod';
+import { FormSheet } from '@/components/app/forms/FormSheet';
+import { blankToNull, FormField } from '@/components/app/forms/fields';
+import {
+	AlertDialog,
+	AlertDialogAction,
+	AlertDialogCancel,
+	AlertDialogContent,
+	AlertDialogDescription,
+	AlertDialogFooter,
+	AlertDialogHeader,
+	AlertDialogTitle,
+	AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
+import { FieldGroup } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { useAppMutation } from '@/lib/client/mutations';
+import { keys, venuesQuery } from '@/lib/client/query';
+import type { VenueInput } from '@/lib/schemas';
+import { findDuplicates } from '@/lib/venue-identity';
+import type { Venue } from '@/server/db/schema';
+import { PinField, type Pin } from './PinField';
+
+export type VenueSheetOptions = {
+	venue?: Venue;
+	/** Prefill a new place's name. */
+	name?: string;
+	/** Called after a delete, e.g. to leave the deleted place's page. */
+	onDeleted?: () => void;
+};
+
+type Values = { name: string; area: string; address: string; notes: string; pin: Pin };
+
+function defaults({ venue, name }: VenueSheetOptions): Values {
+	return {
+		name: venue?.name ?? name ?? '',
+		area: venue?.area ?? '',
+		address: venue?.address ?? '',
+		notes: venue?.notes ?? '',
+		pin: {
+			lat: venue?.lat ?? null,
+			lng: venue?.lng ?? null,
+			provider: venue?.provider ?? null,
+			providerPlaceId: venue?.providerPlaceId ?? null,
+		},
+	};
+}
+
+/** Add or edit a place: its name, where it is, and a pin for travel times. */
+export function VenueSheet({ open, options, onClose }: { open: boolean; options: VenueSheetOptions; onClose: () => void }) {
+	const venue = options.venue;
+	const venues = useQuery(venuesQuery());
+	const [dupDismissed, setDupDismissed] = useState(false);
+
+	const save = useAppMutation(
+		(input: VenueInput) => (venue ? actions.venues.update.orThrow({ id: venue.id, ...input }) : actions.venues.create.orThrow(input)),
+		{
+			scopes: ['venues', 'outings'],
+			success: (saved) => (venue ? 'Saved' : `${saved.name} is in the book`),
+			onSuccess: onClose,
+		},
+	);
+	const client = useQueryClient();
+	const remove = useAppMutation(
+		async () => {
+			const removed = await actions.venues.remove.orThrow({ id: venue!.id });
+			client.removeQueries({ queryKey: keys.venue(venue!.id) });
+			return removed;
+		},
+		{
+		scopes: ['venues', 'outings', 'people'],
+			success: 'Place deleted',
+			onSuccess: () => {
+				onClose();
+				options.onDeleted?.();
+			},
+		},
+	);
+
+	const form = useForm({
+		defaultValues: defaults(options),
+		onSubmit: async ({ value }) => {
+			await save
+				.mutateAsync({
+					name: value.name.trim(),
+					area: blankToNull(value.area),
+					address: blankToNull(value.address),
+					notes: blankToNull(value.notes),
+					...value.pin,
+				})
+				.catch(() => undefined);
+		},
+	});
+
+	return (
+		<FormSheet
+			open={open}
+			onClose={onClose}
+			title={venue ? 'Edit place' : 'New place'}
+			onSubmit={form.handleSubmit}
+			footer={
+				<>
+					{venue && (
+						<AlertDialog>
+							<AlertDialogTrigger asChild>
+								<Button type="button" variant="destructive" size="icon" aria-label="Delete place" className="mr-auto">
+									<Trash2 />
+								</Button>
+							</AlertDialogTrigger>
+							<AlertDialogContent>
+								<AlertDialogHeader>
+									<AlertDialogTitle>Delete {venue.name}?</AlertDialogTitle>
+									<AlertDialogDescription>
+										Dates here stay put and keep “{venue.name}” as their place, just not linked to a saved one. No undo.
+									</AlertDialogDescription>
+								</AlertDialogHeader>
+								<AlertDialogFooter>
+									<AlertDialogCancel>Keep it</AlertDialogCancel>
+									<AlertDialogAction onClick={() => remove.mutate(undefined)}>Delete</AlertDialogAction>
+								</AlertDialogFooter>
+							</AlertDialogContent>
+						</AlertDialog>
+					)}
+					<Button type="button" variant="outline" onClick={onClose} className="flex-1 sm:flex-none">
+						Cancel
+					</Button>
+					<form.Subscribe selector={(s) => s.isSubmitting}>
+						{(submitting) => (
+							<Button type="submit" disabled={submitting} className="flex-1 sm:flex-none">
+								{submitting ? 'Saving…' : venue ? 'Save' : 'Save place'}
+							</Button>
+						)}
+					</form.Subscribe>
+				</>
+			}
+		>
+			<FieldGroup className="gap-5">
+				<form.Field name="name" validators={{ onChange: z.string().trim().min(1, 'Name the place').max(120) }}>
+					{(field) => (
+						<FormField field={field} label="Name">
+							<Input
+								id={field.name}
+								autoComplete="off"
+								placeholder="Bar Brutal"
+								value={field.state.value}
+								onBlur={field.handleBlur}
+								onChange={(e) => {
+									field.handleChange(e.target.value);
+									setDupDismissed(false);
+								}}
+								aria-invalid={field.state.meta.isTouched && field.state.meta.errors.length > 0}
+							/>
+						</FormField>
+					)}
+				</form.Field>
+
+				<form.Subscribe selector={(s) => [s.values.name, s.values.pin] as const}>
+					{([name, pin]) => (
+						<SavedAlready
+							name={name}
+							pin={pin}
+							venues={venues.data ?? []}
+							excludeId={venue?.id}
+							hidden={dupDismissed}
+							onDismiss={() => setDupDismissed(true)}
+						/>
+					)}
+				</form.Subscribe>
+
+				<div className="grid gap-5 sm:grid-cols-2">
+					<form.Field name="area">
+						{(field) => (
+							<FormField field={field} label="Area">
+								<Input
+									id={field.name}
+									autoComplete="off"
+									placeholder="Old town"
+									value={field.state.value}
+									onChange={(e) => field.handleChange(e.target.value)}
+								/>
+							</FormField>
+						)}
+					</form.Field>
+					<form.Field name="address">
+						{(field) => (
+							<FormField field={field} label="Address">
+								<Input
+									id={field.name}
+									autoComplete="off"
+									placeholder="Optional"
+									value={field.state.value}
+									onChange={(e) => field.handleChange(e.target.value)}
+								/>
+							</FormField>
+						)}
+					</form.Field>
+				</div>
+
+				<form.Field name="pin">
+					{(field) => (
+						<FormField field={field} label="Pin">
+							<form.Subscribe selector={(s) => s.values.name}>
+								{(name) => (
+									<PinField
+										id={field.name}
+										name={name}
+										value={field.state.value}
+										onChange={(pin, extras) => {
+											field.handleChange(pin);
+											// A Google pick fills in whatever is still blank.
+											if (extras?.address && !form.getFieldValue('address').trim()) form.setFieldValue('address', extras.address);
+											if (extras?.area && !form.getFieldValue('area').trim()) form.setFieldValue('area', extras.area);
+											if (extras?.name && !form.getFieldValue('name').trim()) form.setFieldValue('name', extras.name);
+										}}
+									/>
+								)}
+							</form.Subscribe>
+						</FormField>
+					)}
+				</form.Field>
+
+				<form.Field name="notes">
+					{(field) => (
+						<FormField field={field} label="Notes">
+							<Textarea
+								id={field.name}
+								rows={3}
+								placeholder="Ask for the corner booth. Card only."
+								value={field.state.value}
+								onChange={(e) => field.handleChange(e.target.value)}
+							/>
+						</FormField>
+					)}
+				</form.Field>
+			</FieldGroup>
+		</FormSheet>
+	);
+}
+
+/** A live, non-blocking "you've saved this already" note while typing a name. */
+function SavedAlready({
+	name,
+	pin,
+	venues,
+	excludeId,
+	hidden,
+	onDismiss,
+}: {
+	name: string;
+	pin: Pin;
+	venues: Venue[];
+	excludeId?: string;
+	hidden: boolean;
+	onDismiss: () => void;
+}) {
+	const match = useMemo(
+		() => (name.trim().length >= 2 ? findDuplicates({ name: name.trim(), ...pin }, venues, excludeId)[0] : undefined),
+		[name, pin, venues, excludeId],
+	);
+	if (!match || hidden) return null;
+	return (
+		<div role="status" className="bg-muted/50 flex flex-col items-start gap-1 rounded-md border px-3 py-2.5 text-sm">
+			<p className="flex-1 text-pretty">
+				{match.level === 'same' ? 'Already saved as ' : 'Looks like '}
+				<a href={`/places/${match.venue.id}`} className="font-semibold underline underline-offset-4">
+					{match.venue.name}
+				</a>
+				<span className="text-muted-foreground"> · {match.reason}</span>
+			</p>
+			<Button type="button" variant="ghost" onClick={onDismiss} className="-ml-3">
+				It's a different place
+			</Button>
+		</div>
+	);
+}

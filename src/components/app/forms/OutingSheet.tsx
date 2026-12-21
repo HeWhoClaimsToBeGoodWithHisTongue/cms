@@ -1,4 +1,5 @@
 import { useForm } from '@tanstack/react-form';
+import { useQuery } from '@tanstack/react-query';
 import { actions } from 'astro:actions';
 import { Trash2 } from 'lucide-react';
 import { z } from 'zod';
@@ -20,8 +21,12 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { OUTING_STATUSES, type OutingStatus } from '@/lib/domain';
+import { ScheduleNotes } from '@/components/places/ScheduleNotes';
+import { VenuePicker } from '@/components/places/VenuePicker';
+import { DAY_MS, OUTING_STATUSES, type OutingStatus } from '@/lib/domain';
+import { durationLabel } from '@/lib/geo';
 import { fromDateTimeInputs, toDateInput, toTimeInput } from '@/lib/client/format';
+import { settingsQuery } from '@/lib/client/query';
 import { useAppMutation } from '@/lib/client/mutations';
 import type { OutingInput } from '@/lib/schemas';
 import type { Outing } from '@/server/db/schema';
@@ -34,6 +39,8 @@ export type OutingSheetOptions = {
 	personId?: string;
 	/** Prefill the day (local midnight or any time that day). */
 	day?: number;
+	/** Prefill the place. */
+	venueId?: string;
 };
 
 const REMIND_OPTIONS = [
@@ -49,6 +56,9 @@ type Values = {
 	title: string;
 	date: string;
 	time: string;
+	/** Optional end time, `HH:mm`. Earlier than the start means it runs past midnight. */
+	endTime: string;
+	venueId: string | null;
 	location: string;
 	status: OutingStatus;
 	rating: number | null;
@@ -57,13 +67,15 @@ type Values = {
 	remind: string;
 };
 
-function defaults({ outing, personId, day }: OutingSheetOptions): Values {
+function defaults({ outing, personId, day, venueId }: OutingSheetOptions): Values {
 	if (outing) {
 		return {
 			personId: outing.personId,
 			title: outing.title,
 			date: toDateInput(outing.startsAt),
 			time: toTimeInput(outing.startsAt),
+			endTime: outing.endsAt ? toTimeInput(outing.endsAt) : '',
+			venueId: outing.venueId,
 			location: outing.location ?? '',
 			status: outing.status,
 			rating: outing.rating,
@@ -77,6 +89,8 @@ function defaults({ outing, personId, day }: OutingSheetOptions): Values {
 		title: '',
 		date: toDateInput(day ?? Date.now()),
 		time: '19:30',
+		endTime: '',
+		venueId: venueId ?? null,
 		location: '',
 		status: 'planned',
 		rating: null,
@@ -86,12 +100,21 @@ function defaults({ outing, personId, day }: OutingSheetOptions): Values {
 	};
 }
 
+function times(v: Pick<Values, 'date' | 'time' | 'endTime'>) {
+	const startsAt = fromDateTimeInputs(v.date, v.time);
+	if (!v.endTime) return { startsAt, endsAt: null };
+	let endsAt = fromDateTimeInputs(v.date, v.endTime);
+	if (endsAt <= startsAt) endsAt += DAY_MS;
+	return { startsAt, endsAt };
+}
+
 function toInput(v: Values): OutingInput {
 	const spend = v.spend.trim() === '' ? null : Number(v.spend.replace(',', '.'));
 	return {
 		personId: v.personId,
 		title: v.title.trim(),
-		startsAt: fromDateTimeInputs(v.date, v.time),
+		...times(v),
+		venueId: v.venueId,
 		location: blankToNull(v.location),
 		status: v.status,
 		rating: v.status === 'done' ? v.rating : null,
@@ -111,12 +134,13 @@ export function OutingSheet({
 	onClose: () => void;
 }) {
 	const outing = options.outing;
+	const { data: settings } = useQuery(settingsQuery());
 
 	const save = useAppMutation(
 		(input: OutingInput) =>
 			outing ? actions.outings.update.orThrow({ id: outing.id, ...input }) : actions.outings.create.orThrow(input),
 		{
-			scopes: ['outings', 'people', 'reminders'],
+			scopes: ['outings', 'people', 'reminders', 'venues'],
 			success: (_, input) =>
 				outing ? 'Saved' : input.status === 'done' ? 'Logged. Hope it was a good one.' : "It's in the diary",
 			onSuccess: onClose,
@@ -124,7 +148,7 @@ export function OutingSheet({
 	);
 
 	const remove = useAppMutation(() => actions.outings.remove.orThrow({ id: outing!.id }), {
-		scopes: ['outings', 'people', 'reminders'],
+		scopes: ['outings', 'people', 'reminders', 'venues'],
 		success: 'Date deleted',
 		onSuccess: onClose,
 	});
@@ -206,36 +230,72 @@ export function OutingSheet({
 					)}
 				</form.Field>
 
-				<div className="grid grid-cols-[1fr_7.5rem] gap-3">
-					<form.Field name="date" validators={{ onChange: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Pick a day') }}>
+				<form.Field name="date" validators={{ onChange: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Pick a day') }}>
+					{(field) => (
+						<FormField field={field} label="Day">
+							<Input id={field.name} type="date" value={field.state.value} onChange={(e) => field.handleChange(e.target.value)} />
+						</FormField>
+					)}
+				</form.Field>
+
+				<div className="grid grid-cols-2 gap-3">
+					<form.Field name="time">
 						{(field) => (
-							<FormField field={field} label="Day">
-								<Input id={field.name} type="date" value={field.state.value} onChange={(e) => field.handleChange(e.target.value)} />
+							<FormField field={field} label="From">
+								<Input id={field.name} type="time" value={field.state.value} onChange={(e) => field.handleChange(e.target.value)} />
 							</FormField>
 						)}
 					</form.Field>
-					<form.Field name="time">
+					<form.Field name="endTime">
 						{(field) => (
-							<FormField field={field} label="Time">
+							<FormField
+								field={field}
+								label="Until"
+								description={field.state.value ? undefined : `Optional. Counts as ${durationLabel(settings?.dateMinutes ?? 120)}.`}
+							>
 								<Input id={field.name} type="time" value={field.state.value} onChange={(e) => field.handleChange(e.target.value)} />
 							</FormField>
 						)}
 					</form.Field>
 				</div>
 
-				<form.Field name="location">
+				<form.Field name="venueId">
 					{(field) => (
-						<FormField field={field} label="Address or area">
-							<Input
-								id={field.name}
-								autoComplete="off"
-								placeholder="Optional"
-								value={field.state.value}
-								onChange={(e) => field.handleChange(e.target.value)}
-							/>
+						<FormField field={field} label="Place">
+							<form.Subscribe selector={(s) => s.values.location}>
+								{(location) => (
+									<VenuePicker
+										id={field.name}
+										value={{ venueId: field.state.value, location }}
+										onChange={(next, venue) => {
+											field.handleChange(next.venueId);
+											form.setFieldValue('location', next.location);
+											// A blank title takes the place's name, so the cover still prints the venue.
+											if (venue && !form.getFieldValue('title').trim()) form.setFieldValue('title', venue.name);
+										}}
+									/>
+								)}
+							</form.Subscribe>
 						</FormField>
 					)}
 				</form.Field>
+
+				<form.Subscribe
+					selector={(s) => [s.values.date, s.values.time, s.values.endTime, s.values.venueId, s.values.personId] as const}
+				>
+					{([date, time, endTime, venueId, personId]) => {
+						const valid = /^\d{4}-\d{2}-\d{2}$/.test(date);
+						return (
+							<ScheduleNotes
+								input={
+									valid
+										? { ...times({ date, time, endTime }), venueId, personId: personId || null, excludeId: outing?.id ?? null }
+										: null
+								}
+							/>
+						);
+					}}
+				</form.Subscribe>
 
 				<form.Field name="status">
 					{(field) => (

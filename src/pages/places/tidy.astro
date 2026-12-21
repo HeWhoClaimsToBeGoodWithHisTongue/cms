@@ -1,0 +1,20 @@
+---
+import TidyPlacesPage from '../../components/pages/TidyPlacesPage';
+import AppFallback from '../../components/shell/AppFallback.astro';
+import Layout from '../../layouts/Layout.astro';
+import { keys } from '../../lib/client/query';
+import { prefetch } from '../../server/prefetch';
+import { listVenues, suggestVenues } from '../../server/services/venues';
+
+const state = await prefetch(async (client, db) => {
+	const [venues, suggestions] = await Promise.all([listVenues(db), suggestVenues(db)]);
+	client.setQueryData(keys.venues, venues);
+	client.setQueryData(keys.venueSuggestions, suggestions);
+});
+---
+
+<Layout title="Tidy up places">
+	<TidyPlacesPage client:only="react" state={state}>
+		<AppFallback slot="fallback" />
+	</TidyPlacesPage>
+</Layout>

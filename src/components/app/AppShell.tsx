@@ -4,7 +4,9 @@ import {
 	ChartColumn,
 	Columns3,
 	Flame,
+	House,
 	LogOut,
+	MapPin,
 	Monitor,
 	Moon,
 	Sun,
@@ -21,14 +23,18 @@ import { getQueryClient, peopleQuery } from '@/lib/client/query';
 import { useTheme } from '@/lib/client/theme';
 import { cn } from '@/lib/utils';
 import { AddMenu } from './AddMenu';
-import { QuickActionsProvider } from './QuickActions';
+import { QuickActionsProvider, useQuickActions } from './QuickActions';
 import { ReminderInbox } from './ReminderInbox';
 
-export type Section = 'today' | 'people' | 'board' | 'calendar' | 'stats';
+export type Section = 'today' | 'people' | 'places' | 'board' | 'calendar' | 'stats';
 
-const NAV: { id: Section; label: string; href: string; icon: LucideIcon }[] = [
+type NavItem = { id: Section; label: string; href: string; icon: LucideIcon; railOnly?: boolean };
+
+const NAV: NavItem[] = [
 	{ id: 'today', label: 'Today', href: '/', icon: Flame },
 	{ id: 'people', label: 'People', href: '/people', icon: Users },
+	// On phones Places sits behind the People | Places switch, so the bottom bar keeps five tabs.
+	{ id: 'places', label: 'Places', href: '/places', icon: MapPin, railOnly: true },
 	{ id: 'board', label: 'Board', href: '/board', icon: Columns3 },
 	{ id: 'calendar', label: 'Calendar', href: '/calendar', icon: CalendarDays },
 	{ id: 'stats', label: 'Stats', href: '/stats', icon: ChartColumn },
@@ -183,6 +189,7 @@ function Rail({ active }: { active: Section | null }) {
 				))}
 			</nav>
 			<div className="mt-auto flex flex-col gap-1">
+				<HomeTravelButton />
 				<ThemeSwitch />
 				<form method="post" action="/logout">
 					<button
@@ -195,6 +202,20 @@ function Rail({ active }: { active: Section | null }) {
 				</form>
 			</div>
 		</aside>
+	);
+}
+
+function HomeTravelButton() {
+	const quick = useQuickActions();
+	return (
+		<button
+			type="button"
+			onClick={() => quick.openHomeTravel()}
+			className="text-shell-muted hover:bg-sidebar-accent/60 hover:text-shell-foreground mb-1 flex h-10 w-full items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors"
+		>
+			<House className="size-[18px]" />
+			Home &amp; travel
+		</button>
 	);
 }
 
@@ -235,8 +256,8 @@ function BottomNav({ active }: { active: Section | null }) {
 			className="bg-shell text-shell-muted pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-white/5 md:hidden"
 		>
 			<div className="grid h-16 grid-cols-5">
-				{NAV.map((item) => {
-					const on = item.id === active;
+				{NAV.filter((item) => !item.railOnly).map((item) => {
+					const on = item.id === active || (item.id === 'people' && active === 'places');
 					return (
 						<a
 							key={item.id}
