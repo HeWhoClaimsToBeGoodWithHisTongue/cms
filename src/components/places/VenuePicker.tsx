@@ -123,6 +123,8 @@ export function VenuePicker({
 					lng: c.lng,
 					provider: 'google',
 					providerPlaceId: c.providerPlaceId,
+					placeSignals: c.placeSignals,
+					timeZone: venue.timeZone ?? c.timeZone,
 					address: venue.address ?? c.address,
 					area: venue.area ?? c.area,
 				});

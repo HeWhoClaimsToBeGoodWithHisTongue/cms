@@ -2,7 +2,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { actions } from 'astro:actions';
 import { useCallback } from 'react';
 import { toast } from 'sonner';
-import { STAGES, stageMeta, type Stage } from '@/lib/domain';
+import { ghostedByAfter, STAGE_CHOICES, STAGES, stageMeta, type GhostedBy, type Stage } from '@/lib/domain';
+import { ghostedToast } from '@/components/app/WhoWentQuiet';
 import { daysSince } from '@/lib/client/format';
 import { errorMessage } from '@/lib/client/mutations';
 import { keys } from '@/lib/client/query';
@@ -15,6 +16,9 @@ export type Columns = Record<Stage, string[]>;
 
 export const FORWARD_STAGES: StageInfo[] = STAGES.filter((s) => s.rank >= 0);
 export const EXIT_STAGES: StageInfo[] = STAGES.filter((s) => s.rank < 0);
+/** Menu choices: forward stages, then the exits with Ghosted split by who went quiet. */
+export const FORWARD_CHOICES = STAGE_CHOICES.filter((c) => stageMeta(c.stage).rank >= 0);
+export const EXIT_CHOICES = STAGE_CHOICES.filter((c) => stageMeta(c.stage).rank < 0);
 
 export const isExit = (stage: string) => stageMeta(stage).rank < 0;
 
@@ -73,12 +77,12 @@ export function isOverdue(person: Person, now: number) {
 	return (daysSince(person.lastContactedAt ?? person.createdAt, now) ?? 0) >= person.nudgeEveryDays;
 }
 
-const MOVED: Record<Stage, (name: string) => string> = {
+const MOVED: Record<Stage, (name: string, ghostedBy: GhostedBy | null) => string> = {
 	matched: (n) => `${n} is back in Matched.`,
 	talking: (n) => `${n} moved to Talking.`,
 	dating: (n) => `${n} moved to Dating. Nice.`,
 	exclusive: (n) => `${n} is Exclusive. Look at you.`,
-	ghosted: (n) => `${n} filed under Ghosted.`,
+	ghosted: (n, by) => (by ? ghostedToast(n, by) : `${n} filed under Ghosted.`),
 	ended: (n) => `${n} moved to Ended. Kindly done.`,
 };
 
@@ -87,13 +91,19 @@ type MoveVars = {
 	person: Person;
 	stage: Stage;
 	position: number;
+	/** Into or within Ghosted: who went quiet. Left out, it stays as it was (or unsaid). */
+	ghostedBy?: GhostedBy | null;
 	/** Confirm with a toast (the menu path, where the card leaves the screen). */
 	confirm?: boolean;
 };
 
 const MOVE_KEY = ['people', 'move'] as const;
 
-function placeCard(client: ReturnType<typeof useQueryClient>, id: string, patch: Pick<Person, 'stage' | 'position' | 'peakRank'>) {
+function placeCard(
+	client: ReturnType<typeof useQueryClient>,
+	id: string,
+	patch: Pick<Person, 'stage' | 'position' | 'peakRank' | 'ghostedBy'>,
+) {
 	client.setQueryData<Person[]>(keys.people, (old) => old?.map((p) => (p.id === id ? { ...p, ...patch } : p)));
 }
 
@@ -105,13 +115,18 @@ export function useMovePerson() {
 	const client = useQueryClient();
 	const { mutate } = useMutation({
 		mutationKey: MOVE_KEY,
-		mutationFn: ({ person, stage, position }: MoveVars) =>
-			actions.people.move.orThrow({ id: person.id, stage, position }),
-		onSuccess: (_, { person, stage, confirm }) => {
-			if (confirm) toast.success(MOVED[stage](person.name));
+		mutationFn: ({ person, stage, position, ghostedBy }: MoveVars) =>
+			actions.people.move.orThrow({ id: person.id, stage, position, ghostedBy }),
+		onSuccess: (moved, { person, stage, confirm }) => {
+			if (confirm) toast.success(MOVED[stage](person.name, moved.ghostedBy));
 		},
 		onError: (error, { person }) => {
-			placeCard(client, person.id, { stage: person.stage, position: person.position, peakRank: person.peakRank });
+			placeCard(client, person.id, {
+				stage: person.stage,
+				position: person.position,
+				peakRank: person.peakRank,
+				ghostedBy: person.ghostedBy,
+			});
 			toast.error(`Couldn't move ${person.name}`, { description: `${errorMessage(error)} They're back where they were.` });
 		},
 		onSettled: () => {
@@ -123,16 +138,23 @@ export function useMovePerson() {
 	});
 
 	return useCallback(
-		async (person: Person, stage: Stage, position: number, options: { confirm?: boolean } = {}) => {
-			if (person.stage === stage && person.position === position) return;
+		async (
+			person: Person,
+			stage: Stage,
+			position: number,
+			options: { confirm?: boolean; ghostedBy?: GhostedBy | null } = {},
+		) => {
+			const ghostedBy = ghostedByAfter(person, stage, options.ghostedBy);
+			if (person.stage === stage && person.position === position && person.ghostedBy === ghostedBy) return;
 			// A refetch landing after the optimistic write would put the card back.
 			await client.cancelQueries({ queryKey: keys.people });
 			placeCard(client, person.id, {
 				stage,
 				position,
 				peakRank: Math.max(person.peakRank, stageMeta(stage).rank),
+				ghostedBy,
 			});
-			mutate({ person, stage, position, confirm: options.confirm });
+			mutate({ person, stage, position, ghostedBy: options.ghostedBy, confirm: options.confirm });
 		},
 		[client, mutate],
 	);

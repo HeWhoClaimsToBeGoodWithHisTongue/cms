@@ -1,8 +1,9 @@
-import { stageMeta } from '@/lib/domain';
+import { stageLabel, stageMeta } from '@/lib/domain';
 import { TONE_CLASS } from '@/lib/tones';
 import { cn } from '@/lib/utils';
 
-export function StageTag({ stage, className }: { stage: string; className?: string }) {
+/** A stage in its stock. Ghosted reads "They ghosted" or "You ghosted" once that's known. */
+export function StageTag({ stage, ghostedBy, className }: { stage: string; ghostedBy?: string | null; className?: string }) {
 	const meta = stageMeta(stage);
 	return (
 		<span
@@ -12,7 +13,7 @@ export function StageTag({ stage, className }: { stage: string; className?: stri
 				className,
 			)}
 		>
-			{meta.label}
+			{stageLabel(stage, ghostedBy)}
 		</span>
 	);
 }

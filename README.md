@@ -7,7 +7,7 @@ A private little black book: a single-user dating CRM that runs entirely on Clou
 - **Person**: photo, stage, notes, details, reminders, every date with them, and a history of stage moves and chats.
 - **Places**: every venue you've been to, who you took there and how it went. Duplicates are caught before they're saved, and a Tidy up screen links older dates to the places their titles name.
 - **Planning a date**: pick a place (saved, from Google Maps, or plain text), set an end time if you like, and get quiet notes about clashes, tight gaps between dates (with travel time), who else you've been there with, and how far it is from home.
-- **Board**: a drag-and-drop pipeline from Matched to Exclusive, with Ghosted and Ended as exits.
+- **Board**: a drag-and-drop pipeline from Matched to Exclusive, with Ghosted and Ended as exits. Ghosted records who went quiet (they ghosted you, or you ghosted them), and Stats counts each side separately.
 - **Calendar**: a month of dates and reminders, with an agenda for the selected day.
 - **Stats**: dates per month, ratings, the funnel, where matches come from, and the best company.
 - **Reminders**: fire before planned dates and after N quiet days, arriving live in any open tab.
@@ -38,12 +38,47 @@ A place is recognised as the same place by its Google place ID when it has one, 
 
 Travel times need a pin at both ends. Without Google they are labelled rough estimates (straight-line distance plus a third, at a typical city speed for your travel mode). With Google they come from real routes and are cached for an hour.
 
+Each place can say what it's like: **busy and public** or **small and intimate** (set it on the place). When you haven't said, two things stand in, marked as estimates: Google's place type (a park, museum or cinema is public), and the **public rating and review count you report** on the place (look it up on Google Maps and copy the stars and number of reviews). 1,000 reviews or more reads as popular; a bar or restaurant with fewer than 150 as likely small. With nothing to go on it stays unknown, and the data checks list the places with repeat visits that need a rating reported. A reported rating is your own note, so it's kept until you change it; the place page shows it with the date you noted it.
+
+### Time zones
+
+Every date stores the zone its times were entered in: the place's zone when Google knows it, otherwise the browser's. The date form reads and writes times in that zone and says so when it isn't yours ("Times are local to the place: Paris (GMT+1)"). Clashes and gaps compare absolute instants, so zones can never fake or hide one; only calendar questions (the same day? how many days between visits?) are answered in the date's own zone. Dates saved before zones were kept fall back to their place's zone, then the viewer's.
+
+### Rules engine
+
+`src/lib/rules` is a deterministic rules engine: no clock, network, randomness or language model, so the same facts always give the same findings in the same order. The server (`src/server/services/insights.ts`) reads dates, places and people from D1, measures the trips worth measuring (Google Routes, at most 12 per run, otherwise a straight-line estimate), and hands plain facts to the engine.
+
+Every finding has the same shape:
+
+| Field | Meaning |
+| --- | --- |
+| `type`, `rule` | Which rule fired, and its version (`schedule.overlap`, v1) |
+| `subjects` | The date, place and person ids involved |
+| `data` | The facts behind it: both dates with local times and zones, gaps, travel, previous and upcoming visits, how the place was classified |
+| `severity` | `critical` needs fixing before it happens; `warning` is likely to cause a problem; `info` is worth knowing |
+| `certainty` | `confirmed` follows from your own records; `estimated` relies on a model (the usual date length, a Google route, Google's description of a place); `uncertain` relies on a rough guess or missing data |
+| `explanation` | The rule that fired and the numbers it used, in plain words |
+
+| Rule | Fires when |
+| --- | --- |
+| `schedule.overlap` | Two dates that aren't cancelled overlap. Critical when explicit times prove it; a warning when it relies on the usual date length, or both dates are with the same person (probably entered twice) |
+| `schedule.insufficient_travel` | The gap between consecutive dates is shorter than the trip between their places |
+| `schedule.tight_transition` | The gap covers the trip but not the trip plus 15 minutes to get ready |
+| `schedule.travel_unknown` | Dates under 90 minutes apart, but a place has no pin |
+| `venue.repeat` | Other dates at the same saved place, before or after, with the days between them. A warning when someone else is there the same day, or within 30 days at a place known to be small and intimate |
+| `venue.possible_repeat` | Dates at a place saved twice, or naming it only in free text |
+| `data.*` | What stops the rules being sure: missing end times, pins or zones, unlinked places, duplicates, end times before start times, and places with repeat visits but no rating reported |
+
+The date form's notes read from the engine, and two actions expose it directly: `insights.scan` (every finding for dates in a range) and `insights.health` (data readiness). `npm run rules:demo` prints what the engine finds in each test scenario.
+
 #### Turning on Google Maps
 
 1. In Google Cloud, enable **Places API (New)** and **Routes API**, and create an API key restricted to those two APIs.
 2. Add `MAPS_API_KEY=...` to `.dev.vars` locally and to `.secrets` for deploys.
 
-What goes to Google: the text you type into a place search, a rough location to bias results (your home base), and the pins of the two ends of a trip. People's names, notes and dates are never sent. Google's terms allow keeping a place ID forever but its coordinates for 30 days, so the cron refreshes Google pins after 25 days and drops any it can't refresh by day 30. Calls are capped at 600 an hour as a guard against runaway costs.
+What goes to Google: the text you type into a place search, a rough location to bias results (your home base), and the pins of the two ends of a trip. People's names, notes and dates are never sent. Google's terms allow keeping a place ID forever but other content for at most 30 days, so the cron refreshes Google places (pin and types) after 25 days and drops what it can't refresh by day 30; the rules ignore anything older. Calls are capped at 600 an hour as a guard against runaway costs.
+
+Cost: Place Details asks for the place's type and time zone, which bills each details call at Google's Pro rate (5,000 free a month). Ratings and review counts are never requested, since they would move every call to the Enterprise rate; you report those yourself.
 
 ## Run it locally
 
@@ -64,7 +99,8 @@ Useful scripts:
 | Script | Does |
 | --- | --- |
 | `npm run check` | Type-check Astro, TypeScript and React |
-| `npm test` | Unit tests for place matching, distances, schedule windows and the Google client |
+| `npm test` | Unit tests for the rules engine, time zones, place matching, distances and the Google client |
+| `npm run rules:demo` | Runs the rules scenarios and prints every finding |
 | `npm run build` | Production build |
 | `npm run preview` | Run the production build locally. It uses production bindings, so it gets its own empty local D1 database; use `npm run dev` day to day |
 | `npm run db:generate` | Generate a migration after editing `src/server/db/schema.ts` |
@@ -106,7 +142,7 @@ src/
   actions/index.ts          The API (Astro Actions), validated with shared Zod schemas
   server/
     db/schema.ts            Drizzle schema
-    services/               People, dates, places, schedule checks, history, settings, reminders and stats
+    services/               People, dates, places, rules retrieval (insights), history, settings, reminders and stats
     maps/                   Google Places and Routes client, call cap and travel-time cache
     hub.ts                  The ReminderHub Durable Object
     live.ts                 Live tickets, broadcast helpers and the stats cache
@@ -118,7 +154,8 @@ src/
     places/                 Place picker, schedule notes, place and home sheets
     rolodex/                Matchbook, match rating, stage tag, avatar
     ui/                     shadcn/ui components
-  lib/                      Domain vocabulary, schemas, query keys and formatting
+  lib/                      Domain vocabulary, schemas, query keys, formatting and time zones
+    rules/                  The deterministic rules engine: findings for schedules, places and data
 migrations/                 SQL migrations generated by drizzle-kit (reviewed by hand)
 scripts/seed.mjs            Fictional seed data for local development
 tests/                      Vitest unit tests for the pure modules

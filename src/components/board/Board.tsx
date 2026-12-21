@@ -28,7 +28,7 @@ import { createPortal } from 'react-dom';
 import { useQuickActions } from '@/components/app/QuickActions';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { STAGES, stageMeta, type Stage } from '@/lib/domain';
+import { STAGES, stageMeta, type GhostedBy, type Stage } from '@/lib/domain';
 import { peopleQuery } from '@/lib/client/query';
 import { TONE_CLASS, TONE_SWATCH } from '@/lib/tones';
 import { cn } from '@/lib/utils';
@@ -303,8 +303,10 @@ function Pipeline({ people, showExits }: { people: Person[]; showExits: boolean 
 	};
 
 	const moveFromMenu = useCallback(
-		(person: Person, stage: Stage) => {
-			void move(person, stage, endOf(grouped[stage], byId), { confirm: true });
+		(person: Person, stage: Stage, ghostedBy: GhostedBy | null) => {
+			// Changing who went quiet keeps the card where it is; a new column puts it at the end.
+			const position = stageMeta(person.stage).id === stage ? person.position : endOf(grouped[stage], byId);
+			void move(person, stage, position, { confirm: true, ghostedBy });
 		},
 		[grouped, byId, move],
 	);

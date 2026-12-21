@@ -38,17 +38,19 @@ export async function publish(ctx: ExecutionContext, scopes: Scope[], opts: { re
 
 // Stats are cached in KV for a few minutes, keyed by timezone offset.
 const STATS_VERSION_KEY = 'stats:version';
+/** Bump when the Stats shape changes, so a deploy never serves an entry cached by the old code. */
+const STATS_SHAPE = 2;
 
 async function statsVersion() {
 	return (await workerEnv.CACHE.get(STATS_VERSION_KEY)) ?? '0';
 }
 
 export async function readCachedStats<T>(tz: number): Promise<T | null> {
-	return workerEnv.CACHE.get<T>(`stats:${await statsVersion()}:${tz}`, 'json');
+	return workerEnv.CACHE.get<T>(`stats:${STATS_SHAPE}:${await statsVersion()}:${tz}`, 'json');
 }
 
 export async function writeCachedStats(tz: number, value: unknown) {
-	await workerEnv.CACHE.put(`stats:${await statsVersion()}:${tz}`, JSON.stringify(value), {
+	await workerEnv.CACHE.put(`stats:${STATS_SHAPE}:${await statsVersion()}:${tz}`, JSON.stringify(value), {
 		expirationTtl: 300,
 	});
 }

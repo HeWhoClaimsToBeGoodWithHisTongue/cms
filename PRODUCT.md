@@ -33,7 +33,7 @@ A normal contacts app or a spreadsheet can store the facts. Rolodex knows the sh
 
 - Runs entirely on Cloudflare Workers: D1 (data), R2 (photos), KV (sessions, cache, rate limits), a Durable Object (reminder alarms and live updates).
 - Built with Astro, React islands, shadcn/ui (radix-nova) and TanStack Query, Table and Form.
-- Pipeline stages: Matched, Talking, Dating, Exclusive, then Ghosted and Ended as exits.
+- Pipeline stages: Matched, Talking, Dating, Exclusive, then Ghosted and Ended as exits. Ghosted always says who went quiet: "They ghosted" (they went quiet on you) or "You ghosted" (you went quiet on them).
 - Terminology: a "person" is someone being dated; a "date" is an outing with them (`outings` in code); a "nudge" is an automatic reminder after N days without contact.
 - Single user, single passphrase. No accounts, no sharing, no social features.
 

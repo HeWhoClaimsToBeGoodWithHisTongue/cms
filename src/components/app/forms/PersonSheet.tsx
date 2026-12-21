@@ -7,7 +7,7 @@ import { FieldGroup } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { SOURCES, STAGES, type Source, type Stage } from '@/lib/domain';
+import { parseStageChoice, SOURCES, STAGE_CHOICES, stageChoiceValue, type Source } from '@/lib/domain';
 import { useAppMutation } from '@/lib/client/mutations';
 import type { PersonInput } from '@/lib/schemas';
 import type { Person } from '@/server/db/schema';
@@ -26,7 +26,8 @@ const NUDGE_OPTIONS = [
 type Values = {
 	name: string;
 	nickname: string;
-	stage: Stage;
+	/** A stage choice key (Ghosted comes split by who went quiet); empty for Ghosted with nothing said. */
+	stage: string;
 	source: Source;
 	vibe: number | null;
 	metOn: string;
@@ -42,7 +43,7 @@ function toValues(p?: Person): Values {
 	return {
 		name: p?.name ?? '',
 		nickname: p?.nickname ?? '',
-		stage: p?.stage ?? 'matched',
+		stage: p ? stageChoiceValue(p.stage, p.ghostedBy) : 'matched',
 		source: p?.source ?? 'hinge',
 		vibe: p?.vibe ?? null,
 		metOn: p?.metOn ?? '',
@@ -59,7 +60,8 @@ function toInput(v: Values): PersonInput {
 	return {
 		name: v.name.trim(),
 		nickname: blankToNull(v.nickname),
-		stage: v.stage,
+		// Ghosted with nothing said stays that way unless a choice is made.
+		...(v.stage ? parseStageChoice(v.stage) : { stage: 'ghosted' as const }),
 		source: v.source,
 		vibe: v.vibe,
 		metOn: blankToNull(v.metOn),
@@ -143,14 +145,14 @@ export function PersonSheet({ open, person, onClose }: { open: boolean; person?:
 					<form.Field name="stage">
 						{(field) => (
 							<FormField field={field} label="Where it's at">
-								<Select value={field.state.value} onValueChange={(v) => field.handleChange(v as Stage)}>
+								<Select value={field.state.value} onValueChange={(v) => field.handleChange(v)}>
 									<SelectTrigger id={field.name} className="w-full">
-										<SelectValue />
+										<SelectValue placeholder="Ghosted" />
 									</SelectTrigger>
 									<SelectContent>
-										{STAGES.map((s) => (
-											<SelectItem key={s.id} value={s.id}>
-												{s.label}
+										{STAGE_CHOICES.map((c) => (
+											<SelectItem key={c.value} value={c.value}>
+												{c.label}
 											</SelectItem>
 										))}
 									</SelectContent>

@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { OUTING_STATUS_IDS, SOURCE_IDS, STAGE_IDS, TRAVEL_MODE_IDS, VENUE_PROVIDERS } from './domain';
+import { GHOSTED_BY_IDS, OUTING_STATUS_IDS, SOURCE_IDS, STAGE_IDS, TRAVEL_MODE_IDS, VENUE_PROVIDERS, VENUE_SCALE_IDS } from './domain';
+import { isTimeZone } from './time';
 
 // Input schemas shared by Astro Actions (server validation) and TanStack Form (client validation).
 
@@ -9,6 +10,8 @@ const isoDate = z
 	.regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD')
 	.nullish();
 const rating = z.number().int().min(1).max(5).nullish();
+/** An IANA zone name the runtime recognises. */
+export const timeZoneName = z.string().refine(isTimeZone, 'Unknown time zone');
 
 // Base shapes carry no defaults: Zod 4's .partial() would otherwise fill them in
 // and a patch would silently reset untouched fields.
@@ -17,6 +20,8 @@ const personBase = z.object({
 	nickname: optionalText(40),
 	source: z.enum(SOURCE_IDS),
 	stage: z.enum(STAGE_IDS),
+	/** Only kept while the stage is Ghosted. */
+	ghostedBy: z.enum(GHOSTED_BY_IDS).nullish(),
 	vibe: rating,
 	phone: optionalText(40),
 	instagram: optionalText(60),
@@ -36,6 +41,8 @@ export const movePersonInput = z.object({
 	id: z.string().min(1),
 	stage: z.enum(STAGE_IDS),
 	position: z.number(),
+	/** Moving into (or within) Ghosted: who went quiet. Left out, a move into Ghosted leaves it unsaid. */
+	ghostedBy: z.enum(GHOSTED_BY_IDS).nullish(),
 });
 
 const outingBase = z.object({
@@ -43,6 +50,8 @@ const outingBase = z.object({
 	title: z.string().trim().min(1, 'What are you doing?').max(120),
 	startsAt: z.number().int().positive(),
 	endsAt: z.number().int().positive().nullish(),
+	/** The zone the times were entered in, so they read back the same wherever you are. */
+	timeZone: timeZoneName.nullish(),
 	location: optionalText(160),
 	venueId: z.string().min(1).nullish(),
 	status: z.enum(OUTING_STATUS_IDS),
@@ -91,6 +100,25 @@ const venueBase = z.object({
 	providerPlaceId: z.string().trim().min(1).max(300).nullish(),
 	category: optionalText(60),
 	notes: optionalText(2000),
+	timeZone: timeZoneName.nullish(),
+	scale: z.enum(VENUE_SCALE_IDS).nullish(),
+	/** Google's place types, passed through from Place Details. */
+	placeSignals: z
+		.object({
+			types: z.array(z.string().max(60)).max(40),
+			primaryType: z.string().max(60).nullable(),
+			fetchedAt: z.number().int().positive(),
+		})
+		.nullish(),
+	/** The public star rating you looked up, 0–5 to one decimal. */
+	publicRating: z
+		.number()
+		.min(0, 'Ratings run from 0 to 5')
+		.max(5, 'Ratings run from 0 to 5')
+		.refine((n) => Math.round(n * 10) === n * 10, 'One decimal place, like 4.3')
+		.nullish(),
+	/** How many reviews that rating is based on. */
+	publicReviewCount: z.number().int('A whole number').min(0).max(10_000_000).nullish(),
 });
 const pinComplete = (v: { lat?: number | null; lng?: number | null }) => (v.lat == null) === (v.lng == null);
 const pinIssue = { message: 'A pin needs both latitude and longitude', path: ['lat'] };
@@ -151,4 +179,19 @@ export const scheduleCheckInput = z.object({
 	venueId: z.string().min(1).nullish(),
 	personId: z.string().min(1).nullish(),
 	excludeId: z.string().min(1).nullish(),
+	/** The zone the draft's times were entered in. */
+	timeZone: timeZoneName.nullish(),
+	/** The viewer's zone: the fallback for dates saved without one. */
+	viewerTimeZone: timeZoneName.nullish(),
 });
+
+/** Every finding among the dates in a range. */
+export const insightsScanInput = z
+	.object({
+		from: z.number().int(),
+		to: z.number().int(),
+		viewerTimeZone: timeZoneName.nullish(),
+	})
+	.refine((r) => r.to > r.from && r.to - r.from <= 400 * 86_400_000, { message: 'Pick a range of up to about a year', path: ['to'] });
+
+export const insightsHealthInput = z.object({ viewerTimeZone: timeZoneName.nullish() }).default({});

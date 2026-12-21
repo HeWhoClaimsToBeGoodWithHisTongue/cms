@@ -1,7 +1,7 @@
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import type { Ref } from 'react';
-import type { Stage, Tone } from '@/lib/domain';
+import { GHOSTED_BY, type GhostedBy, type Stage, type Tone } from '@/lib/domain';
 import { TONE_CLASS, TONE_SWATCH } from '@/lib/tones';
 import { cn } from '@/lib/utils';
 import type { Person } from '@/server/db/schema';
@@ -56,7 +56,7 @@ export function BoardColumn({
 	/** The dragged card currently sits in this column. */
 	targeted: boolean;
 	sectionRef: Ref<HTMLElement>;
-	onMove: (person: Person, stage: Stage) => void;
+	onMove: (person: Person, stage: Stage, ghostedBy: GhostedBy | null) => void;
 }) {
 	const { setNodeRef } = useDroppable({ id: columnId(stage.id) });
 	const people = ids.map((id) => byId.get(id)).filter((p): p is Person => Boolean(p));
@@ -70,7 +70,7 @@ export function BoardColumn({
 			className={cn('flex shrink-0 snap-start flex-col gap-2', exit ? COLUMN_WIDTH.exit : COLUMN_WIDTH.forward)}
 		>
 			{exit ? (
-				<ExitHeader stage={stage} count={people.length} titleId={titleId} />
+				<ExitHeader stage={stage} count={people.length} titleId={titleId} blurb={stage.id === 'ghosted' ? ghostedSplit(people) : undefined} />
 			) : (
 				<ForwardHeader stage={stage} count={people.length} titleId={titleId} />
 			)}
@@ -131,8 +131,16 @@ function ForwardHeader({ stage, count, titleId }: { stage: StageInfo; count: num
 	);
 }
 
+/** Ghosted's header counts who went quiet: "2 by them · 1 by you". Short, because exit columns are narrow. */
+function ghostedSplit(people: Person[]) {
+	const parts = GHOSTED_BY.map((g) => ({ g, n: people.filter((p) => p.ghostedBy === g.id).length }))
+		.filter(({ n }) => n > 0)
+		.map(({ g, n }) => `${n} by ${g.id === 'them' ? 'them' : 'you'}`);
+	return parts.length ? parts.join(' · ') : undefined;
+}
+
 /** Exits print quieter: no cover, just a swatch of the stock on paper. */
-function ExitHeader({ stage, count, titleId }: { stage: StageInfo; count: number; titleId: string }) {
+function ExitHeader({ stage, count, titleId, blurb }: { stage: StageInfo; count: number; titleId: string; blurb?: string }) {
 	return (
 		<header className="bg-card/70 flex min-h-[4.5rem] items-center gap-3 rounded-md border px-3 py-2.5">
 			<span className={cn('size-3.5 shrink-0 rounded-[3px]', TONE_SWATCH[stage.tone])} aria-hidden />
@@ -143,7 +151,7 @@ function ExitHeader({ stage, count, titleId }: { stage: StageInfo; count: number
 					</h2>
 					<Count count={count} className="text-muted-foreground text-base" />
 				</div>
-				<p className="text-muted-foreground truncate text-[0.8rem] leading-snug">{stage.blurb}</p>
+				<p className="text-muted-foreground truncate text-[0.8rem] leading-snug">{blurb ?? stage.blurb}</p>
 			</div>
 		</header>
 	);

@@ -15,6 +15,27 @@
       "when": 1797841487686,
       "tag": "0001_venues_history",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797862041781,
+      "tag": "0002_ghosted_by",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1797864626974,
+      "tag": "0003_zones_and_venue_signals",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797868136249,
+      "tag": "0004_reported_ratings",
+      "breakpoints": true
     }
   ]
 }

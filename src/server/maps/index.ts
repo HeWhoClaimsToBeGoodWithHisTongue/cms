@@ -27,7 +27,7 @@ export async function searchPlaces(input: string, sessionToken: string, near?: L
 	return autocomplete(env.MAPS_API_KEY, { input, sessionToken, near });
 }
 
-export async function getPlace(placeId: string, opts: { sessionToken?: string | null; pinOnly?: boolean } = {}): Promise<PlaceDetails> {
+export async function getPlace(placeId: string, opts: { sessionToken?: string | null; refresh?: boolean } = {}): Promise<PlaceDetails> {
 	if (!mapsEnabled()) throw new MapsError('Google Maps is not set up', 503);
 	await budget();
 	return placeDetails(env.MAPS_API_KEY, { placeId, ...opts });

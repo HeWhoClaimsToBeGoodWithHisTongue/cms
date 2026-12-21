@@ -1,5 +1,6 @@
-import { travelModeMeta, type TravelMode } from '../../lib/domain';
+import { travelModeMeta, type PlaceSignals, type TravelMode } from '../../lib/domain';
 import type { LatLng } from '../../lib/geo';
+import { isTimeZone } from '../../lib/time';
 
 // Thin client for the two Google Maps Platform APIs we use. Pure (key and fetch are
 // passed in) so it can be tested without a Worker.
@@ -11,12 +12,16 @@ const ROUTES = 'https://routes.googleapis.com/directions/v2:computeRoutes';
 const TIMEOUT_MS = 6_000;
 
 /**
- * Place Details fields. Billing follows the priciest field in the mask, so these stay
- * on the Essentials SKU; the name comes from the autocomplete suggestion instead of
- * `displayName` (a Pro field).
+ * Place Details fields. Billing follows the priciest field in the mask:
+ *   Essentials  id, formattedAddress, shortFormattedAddress, location, addressComponents, types
+ *   Pro         primaryType, timeZone
+ * so every details call is a Pro call (5,000 free a month). Ratings and review counts
+ * (`rating`, `userRatingCount`) would make it Enterprise; you report those yourself
+ * instead. The name comes from the autocomplete suggestion, so `displayName` isn't asked for.
  */
-const DETAIL_FIELDS = 'id,formattedAddress,shortFormattedAddress,location,addressComponents,types';
-const PIN_FIELDS = 'id,location';
+const DETAIL_FIELDS = 'id,formattedAddress,shortFormattedAddress,location,addressComponents,types,primaryType,timeZone';
+/** What the 25-day refresh renews: everything cached under Google's 30-day terms. */
+const REFRESH_FIELDS = 'id,location,types,primaryType,timeZone';
 
 type Fetch = typeof fetch;
 
@@ -98,6 +103,9 @@ export type PlaceDetails = {
 	lat: number;
 	lng: number;
 	types: string[];
+	primaryType: string | null;
+	/** IANA zone of the place, when Google returns one. */
+	timeZone: string | null;
 };
 
 type DetailsResponse = {
@@ -107,6 +115,8 @@ type DetailsResponse = {
 	location?: { latitude?: number; longitude?: number };
 	addressComponents?: { longText?: string; shortText?: string; types?: string[] }[];
 	types?: string[];
+	primaryType?: string;
+	timeZone?: { id?: string };
 };
 
 const AREA_TYPES = ['sublocality_level_1', 'sublocality', 'neighborhood', 'locality'];
@@ -131,19 +141,26 @@ export function parseDetails(body: DetailsResponse, placeId: string): PlaceDetai
 		lat,
 		lng,
 		types: body.types ?? [],
+		primaryType: body.primaryType ?? null,
+		timeZone: body.timeZone?.id && isTimeZone(body.timeZone.id) ? body.timeZone.id : null,
 	};
 }
 
-/** Address and pin for a place. `pinOnly` asks for the cheapest fields, to refresh a stored pin. */
+/** Google's view of a place as the cached signals the rules engine reads. */
+export function signalsOf(place: Pick<PlaceDetails, 'types' | 'primaryType'>, fetchedAt: number): PlaceSignals {
+	return { types: place.types, primaryType: place.primaryType, fetchedAt };
+}
+
+/** Address and pin for a place. `refresh` asks only for what a stored place needs renewing. */
 export async function placeDetails(
 	key: string,
-	opts: { placeId: string; sessionToken?: string | null; pinOnly?: boolean },
+	opts: { placeId: string; sessionToken?: string | null; refresh?: boolean },
 	fetchFn: Fetch = fetch,
 ): Promise<PlaceDetails> {
 	const url = new URL(`${PLACES}/places/${encodeURIComponent(opts.placeId)}`);
 	if (opts.sessionToken) url.searchParams.set('sessionToken', opts.sessionToken);
 	const body = await call<DetailsResponse>(fetchFn, url.toString(), {
-		headers: { 'X-Goog-Api-Key': key, 'X-Goog-FieldMask': opts.pinOnly ? PIN_FIELDS : DETAIL_FIELDS },
+		headers: { 'X-Goog-Api-Key': key, 'X-Goog-FieldMask': opts.refresh ? REFRESH_FIELDS : DETAIL_FIELDS },
 	});
 	return parseDetails(body, opts.placeId);
 }

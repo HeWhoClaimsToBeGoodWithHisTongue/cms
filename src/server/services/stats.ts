@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { FUNNEL_STAGES, STAGES, type Source, type Stage } from '../../lib/domain';
+import { FUNNEL_STAGES, GHOSTED_BY, STAGES, type GhostedBy, type Source, type Stage } from '../../lib/domain';
 import type { Db } from '../db';
 
 export type Stats = {
@@ -11,9 +11,13 @@ export type Stats = {
 		datesLast30: number;
 		avgRating: number | null;
 		spendThisYear: number;
-		ghostRate: number | null;
+		/** Everyone ever added, archived included: the base for the ghost rates. */
+		everyone: number;
+		/** People in Ghosted by who went quiet; `unsaid` is nobody's said yet. */
+		ghosted: Record<GhostedBy | 'unsaid', number>;
 	};
-	byStage: { stage: Stage; count: number }[];
+	/** Ghosted comes split by who went quiet (an unsaid row only when there are any). */
+	byStage: { stage: Stage; ghostedBy: GhostedBy | null; count: number }[];
 	bySource: { source: Source; count: number; reachedDating: number }[];
 	funnel: { stage: Stage; count: number }[];
 	monthly: { month: string; dates: number; avgRating: number | null }[];
@@ -47,7 +51,9 @@ export async function computeStats(db: Db, tzOffsetMinutes: number, now = Date.n
 			datesLast30: number;
 			avgRating: number | null;
 			spendThisYear: number | null;
-			ghosted: number;
+			ghostedThem: number;
+			ghostedMe: number;
+			ghostedUnsaid: number;
 			everyone: number;
 		}>(sql`
 			select
@@ -59,11 +65,14 @@ export async function computeStats(db: Db, tzOffsetMinutes: number, now = Date.n
 				(select round(avg(rating), 2) from outings where status = 'done' and rating is not null) as avgRating,
 				(select sum(spend) from outings where status = 'done'
 					and strftime('%Y', ${local('starts_at')}, 'unixepoch') = strftime('%Y', ${localNow}, 'unixepoch')) as spendThisYear,
-				(select count(*) from people where stage = 'ghosted') as ghosted,
+				(select count(*) from people where stage = 'ghosted' and ghosted_by = 'them') as ghostedThem,
+				(select count(*) from people where stage = 'ghosted' and ghosted_by = 'me') as ghostedMe,
+				(select count(*) from people where stage = 'ghosted' and ghosted_by is null) as ghostedUnsaid,
 				(select count(*) from people) as everyone
 		`),
-		db.all<{ stage: Stage; count: number }>(sql`
-			select stage, count(*) as count from people where archived_at is null group by stage
+		db.all<{ stage: Stage; ghostedBy: GhostedBy | null; count: number }>(sql`
+			select stage, case when stage = 'ghosted' then ghosted_by end as ghostedBy, count(*) as count
+			from people where archived_at is null group by 1, 2
 		`),
 		db.all<{ source: Source; count: number; reachedDating: number }>(sql`
 			select source, count(*) as count, sum(case when peak_rank >= ${DATING_RANK} then 1 else 0 end) as reachedDating
@@ -102,7 +111,8 @@ export async function computeStats(db: Db, tzOffsetMinutes: number, now = Date.n
 		`),
 	]);
 
-	const stageCounts = new Map(byStage.map((r) => [r.stage, r.count]));
+	const stageCounts = new Map(byStage.map((r) => [`${r.stage}:${r.ghostedBy ?? ''}`, r.count]));
+	const countOf = (stage: Stage, ghostedBy: GhostedBy | null = null) => stageCounts.get(`${stage}:${ghostedBy ?? ''}`) ?? 0;
 	const funnel = FUNNEL_STAGES.map((s) => ({
 		stage: s.id,
 		count: funnelRows.filter((r) => r.rank >= s.rank).reduce((sum, r) => sum + r.count, 0),
@@ -117,9 +127,15 @@ export async function computeStats(db: Db, tzOffsetMinutes: number, now = Date.n
 			datesLast30: totals?.datesLast30 ?? 0,
 			avgRating: totals?.avgRating ?? null,
 			spendThisYear: totals?.spendThisYear ?? 0,
-			ghostRate: totals && totals.everyone > 0 ? totals.ghosted / totals.everyone : null,
+			everyone: totals?.everyone ?? 0,
+			ghosted: { them: totals?.ghostedThem ?? 0, me: totals?.ghostedMe ?? 0, unsaid: totals?.ghostedUnsaid ?? 0 },
 		},
-		byStage: STAGES.map((s) => ({ stage: s.id, count: stageCounts.get(s.id) ?? 0 })),
+		byStage: STAGES.flatMap((s): Stats['byStage'] => {
+			if (s.id !== 'ghosted') return [{ stage: s.id, ghostedBy: null, count: countOf(s.id) }];
+			const rows = GHOSTED_BY.map((g) => ({ stage: s.id, ghostedBy: g.id, count: countOf(s.id, g.id) }));
+			const unsaid = countOf(s.id);
+			return unsaid > 0 ? [...rows, { stage: s.id, ghostedBy: null, count: unsaid }] : rows;
+		}),
 		bySource,
 		funnel,
 		monthly: fillMonths(monthly, localNow),

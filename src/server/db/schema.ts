@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
-import type { OutingStatus, PersonEventKind, ReminderKind, Source, Stage, VenueProvider } from '../../lib/domain';
+import type { GhostedBy, OutingStatus, PersonEventKind, PlaceSignals, ReminderKind, Source, Stage, VenueProvider, VenueScale } from '../../lib/domain';
 
 // All timestamps are epoch milliseconds so they serialize cleanly to the client.
 // Calendar-only values (birthday, met on) are ISO `YYYY-MM-DD` strings.
@@ -20,6 +20,8 @@ export const people = sqliteTable(
 		photoKey: text('photo_key'),
 		source: text('source').$type<Source>().notNull().default('other'),
 		stage: text('stage').$type<Stage>().notNull().default('matched'),
+		/** In Ghosted: who went quiet. Null outside Ghosted, or when it hasn't been said. */
+		ghostedBy: text('ghosted_by').$type<GhostedBy>(),
 		/** Furthest forward stage ever reached, for the funnel. */
 		peakRank: integer('peak_rank').notNull().default(0),
 		/** Sort order within a pipeline column. */
@@ -67,6 +69,18 @@ export const venues = sqliteTable(
 		geocodedAt: integer('geocoded_at'),
 		category: text('category'),
 		notes: text('notes'),
+		/** IANA zone of the place ("Europe/London"). From Google, or null when unknown. */
+		timeZone: text('time_zone'),
+		/** What the place is like, as you've said: busy and public, or small and intimate. */
+		scale: text('scale').$type<VenueScale>(),
+		/** Google's place types, cached on the same 30-day terms as the pin. */
+		placeSignals: text('place_signals', { mode: 'json' }).$type<PlaceSignals>(),
+		/** The place's public star rating (0–5), as you looked it up and reported it. */
+		publicRating: real('public_rating'),
+		/** How many public reviews that rating is based on, as reported: the popularity signal. */
+		publicReviewCount: integer('public_review_count'),
+		/** When the rating or review count was last reported. */
+		ratingReportedAt: integer('rating_reported_at'),
 		createdAt: integer('created_at').notNull().default(now),
 		updatedAt: integer('updated_at').notNull().default(now),
 	},
@@ -89,6 +103,8 @@ export const outings = sqliteTable(
 		startsAt: integer('starts_at').notNull(),
 		/** Null means "the usual length" (DEFAULT_DATE_MINUTES or the setting). */
 		endsAt: integer('ends_at'),
+		/** IANA zone the times were entered in. Null on dates saved before zones were kept. */
+		timeZone: text('time_zone'),
 		/** Free-text place, kept for dates without a venue and as a fallback label. */
 		location: text('location'),
 		venueId: text('venue_id').references(() => venues.id, { onDelete: 'set null' }),
@@ -136,6 +152,8 @@ export const personEvents = sqliteTable(
 		kind: text('kind').$type<PersonEventKind>().notNull(),
 		fromStage: text('from_stage').$type<Stage>(),
 		toStage: text('to_stage').$type<Stage>(),
+		/** On a move into Ghosted: who went quiet. */
+		ghostedBy: text('ghosted_by').$type<GhostedBy>(),
 		at: integer('at').notNull(),
 		createdAt: integer('created_at').notNull().default(now),
 	},

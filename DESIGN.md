@@ -309,6 +309,7 @@ Sturdy and plain; the colour does the talking.
 ### Chips: Stage Tag
 - **Style:** a solid block of the stage's stock with its paired ink, 24px tall, 8px sides, 3px corners, 11px bold uppercase at 0.08em.
 - **Stages:** matched kraft, talking teal, dating tomato, exclusive mustard, ghosted ash, ended claret.
+- **Ghosted says who:** the tag reads THEY GHOSTED or YOU GHOSTED (both ash; the words carry the difference, not a new colour). Plain GHOSTED only appears while nobody has said, next to a "Who went quiet?" prompt. On board cards the tag sits on its own line (20px, 10px type) because exit columns are too narrow to share it.
 
 ### Cards / Containers
 - **Corner Style:** 6px.

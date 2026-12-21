@@ -4,6 +4,8 @@ import { env } from 'cloudflare:workers';
 import { DAY_MS } from '../lib/domain';
 import {
 	idInput,
+	insightsHealthInput,
+	insightsScanInput,
 	linkOutingsInput,
 	mergeVenuesInput,
 	movePersonInput,
@@ -25,10 +27,11 @@ import { getDb, type Db } from '../server/db';
 import type { Scope } from '../server/hub';
 import { issueLiveTicket, publish, readCachedStats, writeCachedStats } from '../server/live';
 import { getPlace, mapsEnabled, MapsError, searchPlaces } from '../server/maps';
+import { signalsOf } from '../server/maps/google';
 import * as outings from '../server/services/outings';
 import * as people from '../server/services/people';
 import * as reminders from '../server/services/reminders';
-import { checkSchedule } from '../server/services/schedule';
+import { checkDraft, dataHealth, scanRange } from '../server/services/insights';
 import { getSettings, updateSettings } from '../server/services/settings';
 import { computeStats, type Stats } from '../server/services/stats';
 import * as venues from '../server/services/venues';
@@ -111,8 +114,8 @@ export const server = {
 		}),
 		move: defineAction({
 			input: movePersonInput,
-			handler: async ({ id, stage, position }, context) => {
-				const person = (await people.movePerson(getDb(), id, stage, position)) ?? notFound('Person');
+			handler: async ({ id, stage, position, ghostedBy }, context) => {
+				const person = (await people.movePerson(getDb(), id, stage, position, ghostedBy)) ?? notFound('Person');
 				changed(context, ['people', 'reminders']);
 				return person;
 			},
@@ -213,12 +216,32 @@ export const server = {
 				return { id };
 			},
 		}),
-		/** Clashes, travel between neighbouring dates, and who you've brought to this place. */
+		/** The rules engine on an unsaved date: clashes, travel to its neighbours, repeats at its place. */
 		check: defineAction({
 			input: scheduleCheckInput,
 			handler: async (input) => {
 				const db = getDb();
-				return checkSchedule(db, input, await getSettings(db));
+				return checkDraft(db, input, await getSettings(db));
+			},
+		}),
+	},
+
+	/** Structured findings from the deterministic rules engine (src/lib/rules). */
+	insights: {
+		/** Every schedule and venue finding for the dates starting in a range. */
+		scan: defineAction({
+			input: insightsScanInput,
+			handler: async (range) => {
+				const db = getDb();
+				return scanRange(db, range, await getSettings(db));
+			},
+		}),
+		/** What in the records stops the rules being sure: missing pins, end times, zones, duplicates. */
+		health: defineAction({
+			input: insightsHealthInput,
+			handler: async ({ viewerTimeZone }) => {
+				const db = getDb();
+				return dataHealth(db, viewerTimeZone, await getSettings(db));
 			},
 		}),
 	},
@@ -351,6 +374,8 @@ export const server = {
 					lng: place.lng,
 					provider: 'google' as const,
 					providerPlaceId: place.placeId,
+					timeZone: place.timeZone,
+					placeSignals: signalsOf(place, Date.now()),
 				};
 				const matches = await venues.duplicatesFor(getDb(), candidate);
 				const existing = matches.find((m) => m.level === 'same')?.venue ?? null;

@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Skeleton } from '@/components/ui/skeleton';
 import { sourceLabel, stageMeta } from '@/lib/domain';
-import { dayLabel, daysSince, money, shortDate, sinceLabel, timeLabel } from '@/lib/client/format';
+import { dayLabel, daysSince, money, shareOf, shortDate, sinceLabel, timeLabel } from '@/lib/client/format';
 import { useAppMutation } from '@/lib/client/mutations';
 import { peopleQuery, recentOutingsQuery, statsQuery, upcomingOutingsQuery } from '@/lib/client/query';
 import { coverTone } from '@/lib/tones';
@@ -354,7 +354,8 @@ function MonthLedger() {
 				},
 				{ label: 'Seeing now', value: t.datingNow },
 				{ label: 'Spent this year', value: money(t.spendThisYear) },
-				{ label: 'Ghost rate', value: t.ghostRate == null ? '—' : `${Math.round(t.ghostRate * 100)}%` },
+				{ label: 'They ghosted', value: shareOf(t.ghosted.them, t.everyone) },
+				{ label: 'You ghosted', value: shareOf(t.ghosted.me, t.everyone) },
 			]
 		: [];
 	return (
