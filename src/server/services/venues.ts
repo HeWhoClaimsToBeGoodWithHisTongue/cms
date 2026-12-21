@@ -81,6 +81,22 @@ function pinFields(v: Pick<VenueInput, 'lat' | 'lng' | 'provider' | 'providerPla
 	};
 }
 
+/**
+ * The public rating you report (looked up on Google Maps or anywhere you trust) and when
+ * you reported it. It's your own note, so unlike Google's cached content it never expires.
+ */
+function reportedRating(
+	next: { publicRating?: number | null; publicReviewCount?: number | null },
+	current?: Pick<Venue, 'publicRating' | 'publicReviewCount' | 'ratingReportedAt'>,
+	now = Date.now(),
+) {
+	const rating = next.publicRating !== undefined ? next.publicRating : (current?.publicRating ?? null);
+	const reviews = next.publicReviewCount !== undefined ? next.publicReviewCount : (current?.publicReviewCount ?? null);
+	const changed = rating !== (current?.publicRating ?? null) || reviews !== (current?.publicReviewCount ?? null);
+	const reportedAt = rating == null && reviews == null ? null : changed ? now : (current?.ratingReportedAt ?? now);
+	return { publicRating: rating, publicReviewCount: reviews, ratingReportedAt: reportedAt };
+}
+
 /** Saves a place. A Google place that is already saved comes back as the existing row. */
 export async function createVenue(db: Db, input: VenueInput): Promise<Venue> {
 	if (input.provider === 'google' && input.providerPlaceId) {
@@ -101,6 +117,7 @@ export async function createVenue(db: Db, input: VenueInput): Promise<Venue> {
 			notes: input.notes ?? null,
 			timeZone: input.timeZone ?? null,
 			scale: input.scale ?? null,
+			...reportedRating(input),
 			...pinFields(input),
 		})
 		.returning();
@@ -111,7 +128,8 @@ export async function updateVenue(db: Db, id: string, patch: Partial<VenueInput>
 	const current = await findVenue(db, id);
 	if (!current) return null;
 	const touchesPin = 'lat' in patch || 'lng' in patch || 'provider' in patch || 'providerPlaceId' in patch;
-	const { lat, lng, provider, providerPlaceId, placeSignals, ...rest } = patch;
+	const { lat, lng, provider, providerPlaceId, placeSignals, publicRating, publicReviewCount, ...rest } = patch;
+	const touchesRating = publicRating !== undefined || publicReviewCount !== undefined;
 	// Pin changes arrive as a complete set (lat, lng, provider, place ID).
 	let pin: Partial<ReturnType<typeof pinFields>> = touchesPin ? pinFields({ lat, lng, provider, providerPlaceId, placeSignals }) : {};
 	// The edit form resends an unchanged pin: it wasn't fetched again, so its fetch time
@@ -130,6 +148,7 @@ export async function updateVenue(db: Db, id: string, patch: Partial<VenueInput>
 		.set({
 			...rest,
 			...(patch.name ? { nameKey: normalizeVenueName(patch.name) } : {}),
+			...(touchesRating ? reportedRating({ publicRating, publicReviewCount }, current) : {}),
 			...pin,
 			updatedAt: Date.now(),
 		})
@@ -194,6 +213,14 @@ export async function mergeVenues(db: Db, sourceId: string, targetId: string): P
 				notes,
 				timeZone: target.timeZone ?? source.timeZone,
 				scale: target.scale ?? source.scale,
+				// A reported rating travels as a set: the target's if it has one, else the source's.
+				...(target.ratingReportedAt == null && source.ratingReportedAt != null
+					? {
+							publicRating: source.publicRating,
+							publicReviewCount: source.publicReviewCount,
+							ratingReportedAt: source.ratingReportedAt,
+						}
+					: {}),
 				...(takePin
 					? {
 							lat: source.lat,

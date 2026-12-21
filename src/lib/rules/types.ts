@@ -65,6 +65,11 @@ export type VenueFact = {
 	timeZone: string | null;
 	scale: VenueScale | null;
 	placeSignals: PlaceSignals | null;
+	/** Public star rating you reported (0–5). */
+	publicRating: number | null;
+	/** Public review count you reported: the popularity signal. */
+	publicReviewCount: number | null;
+	ratingReportedAt: number | null;
 };
 
 /** A trip between two consecutive dates, measured by the caller (Google or an estimate). */
@@ -88,10 +93,10 @@ export type RuleConfig = {
 	unknownTravelCheckMinutes: number;
 	/** A visit with someone else within this many days counts as recent. */
 	recentRepeatDays: number;
-	/** Google reviews at or above this mark a place as popular and public. */
-	popularRatingCount: number;
-	/** Food and drink places with fewer Google reviews than this are likely small. */
-	smallRatingCount: number;
+	/** A reported review count at or above this marks a place as popular and public. */
+	popularReviewCount: number;
+	/** Food and drink places with fewer reported reviews than this are likely small. */
+	smallReviewCount: number;
 	/** Google content older than this is ignored (Google's caching terms). */
 	cachedContentMaxDays: number;
 };
@@ -102,8 +107,8 @@ export const DEFAULT_RULE_CONFIG: RuleConfig = {
 	neighbourWindowMinutes: 8 * 60,
 	unknownTravelCheckMinutes: 90,
 	recentRepeatDays: 30,
-	popularRatingCount: 1000,
-	smallRatingCount: 150,
+	popularReviewCount: 1000,
+	smallReviewCount: 150,
 	cachedContentMaxDays: 30,
 };
 
@@ -157,8 +162,16 @@ export type VenueRef = {
 export type ScaleAssessment = {
 	scale: 'public' | 'intimate' | 'unknown';
 	certainty: Certainty;
-	basis: 'you' | 'google_type' | 'google_reviews' | 'none';
-	evidence: { primaryType?: string | null; matchedType?: string; ratingCount?: number | null; signalsAgeDays?: number };
+	/** `you`: your own setting. `google_type`: Google's place type. `reported_reviews`: the review count you reported. */
+	basis: 'you' | 'google_type' | 'reported_reviews' | 'none';
+	evidence: {
+		primaryType?: string | null;
+		matchedType?: string;
+		reviewCount?: number | null;
+		rating?: number | null;
+		reportedDaysAgo?: number;
+		signalsAgeDays?: number;
+	};
 	reason: string;
 };
 
@@ -254,6 +267,7 @@ export type FindingDataMap = {
 		reason: string;
 	};
 	'data.time_zone_assumed': { date: DateRef };
+	'data.venue_scale_unknown': { venue: VenueRef; dates: number; scale: ScaleAssessment };
 };
 
 type TransitionData = {
@@ -323,10 +337,10 @@ export const RULES: { [K in FindingType]: { version: number; checks: string; sev
 		certainty: 'uncertain.',
 	},
 	'venue.repeat': {
-		version: 1,
+		version: 2,
 		checks: 'The date is at a saved place that has other dates (before or after it) that are not cancelled.',
 		severity:
-			'warning when someone else is there the same local day, or within the recent window at a place known to be small and intimate (said by you, or estimated from Google); info otherwise.',
+			'warning when someone else is there the same local day, or within the recent window at a place known to be small and intimate (said by you, or estimated from its Google type and the review count you reported); info otherwise.',
 		certainty: 'confirmed: both dates point at the same saved place.',
 	},
 	'venue.possible_repeat': {
@@ -364,6 +378,13 @@ export const RULES: { [K in FindingType]: { version: number; checks: string; sev
 		checks: 'Two saved places look like the same place (same Google place, or the same or a very similar name close together).',
 		severity: 'info.',
 		certainty: 'estimated for the same Google place; uncertain for name and distance matches.',
+	},
+	'data.venue_scale_unknown': {
+		version: 1,
+		checks:
+			'A place with more than one date has nothing reliable saying whether it is busy and public or small and intimate: no setting from you, no public Google type, and no reported review count that settles it.',
+		severity: 'info: repeat visits there stay at info until it is known.',
+		certainty: 'confirmed.',
 	},
 	'data.time_zone_assumed': {
 		version: 1,

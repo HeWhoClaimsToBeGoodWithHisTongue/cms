@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient, type DehydratedState } from '@tanstack/react-query';
 import { actions } from 'astro:actions';
 import { ArrowLeft, CalendarPlus, Combine, ExternalLink, MapPin, MoreHorizontal, Pencil } from 'lucide-react';
+import { format } from 'date-fns';
 import { useMemo, useState, type ReactNode } from 'react';
 import { AppShell } from '@/components/app/AppShell';
 import { useQuickActions } from '@/components/app/QuickActions';
@@ -22,10 +23,12 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { dayLabel, money, shortDate, timeLabel } from '@/lib/client/format';
+import { countLabel } from '@/lib/rating';
 import { useAppMutation } from '@/lib/client/mutations';
 import { pinSourceLabel, travelPhrase } from '@/lib/client/place';
 import { keys, venueQuery, venuesQuery } from '@/lib/client/query';
 import { distanceLabel, durationLabel, mapsLink } from '@/lib/geo';
+import { classifyVenueScale } from '@/lib/rules';
 import { coverTone } from '@/lib/tones';
 import { nameSimilarity } from '@/lib/venue-identity';
 import type { Venue } from '@/server/db/schema';
@@ -234,6 +237,24 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 	);
 }
 
+/** How the rules engine reads the place, and what it went on. */
+function ScaleLine({ venue }: { venue: Venue }) {
+	const s = classifyVenueScale(venue, Date.now());
+	if (s.scale === 'unknown') return <span className="text-muted-foreground font-normal">Not known yet</span>;
+	const label = s.scale === 'public' ? 'Busy, public' : 'Small and intimate';
+	const basis =
+		s.basis === 'you'
+			? 'your call'
+			: s.basis === 'google_type'
+				? `Google: ${s.evidence.matchedType?.replaceAll('_', ' ')}`
+				: `from ${countLabel(s.evidence.reviewCount ?? 0)} reviews${s.certainty === 'uncertain' ? ', a guess' : ''}`;
+	return (
+		<span>
+			{label} <span className="text-muted-foreground font-normal">({basis})</span>
+		</span>
+	);
+}
+
 function datesSummary(visits: VenueVisit[]) {
 	const now = Date.now();
 	const count = (test: (v: VenueVisit) => boolean) => visits.filter(test).length;
@@ -276,6 +297,32 @@ function Details({ venue, visits, fromHome }: { venue: Venue; visits: VenueVisit
 				</Fact>
 				<Fact label="Spent here">
 					<span className="tabular">{spend > 0 ? money(spend) : '—'}</span>
+				</Fact>
+				<Fact label="Public rating">
+					{venue.publicRating != null || venue.publicReviewCount != null ? (
+						<span className="tabular">
+							{[
+								venue.publicRating != null && venue.publicRating.toFixed(1),
+								venue.publicReviewCount != null && `${countLabel(venue.publicReviewCount)} review${venue.publicReviewCount === 1 ? '' : 's'}`,
+							]
+								.filter(Boolean)
+								.join(' · ')}
+							{venue.ratingReportedAt != null && (
+								<span className="text-muted-foreground block text-xs font-normal">noted {format(venue.ratingReportedAt, 'd MMM yyyy')}</span>
+							)}
+						</span>
+					) : (
+						<button
+							type="button"
+							className="text-muted-foreground hover:text-foreground font-normal underline underline-offset-4"
+							onClick={() => quick.openVenue({ venue })}
+						>
+							Report it
+						</button>
+					)}
+				</Fact>
+				<Fact label="What it's like">
+					<ScaleLine venue={venue} />
 				</Fact>
 				<Fact label="From home">
 					{fromHome ? (

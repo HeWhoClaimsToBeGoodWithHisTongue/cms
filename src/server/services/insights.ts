@@ -93,6 +93,9 @@ async function allVenues(db: Db): Promise<VenueFact[]> {
 			timeZone: venues.timeZone,
 			scale: venues.scale,
 			placeSignals: venues.placeSignals,
+			publicRating: venues.publicRating,
+			publicReviewCount: venues.publicReviewCount,
+			ratingReportedAt: venues.ratingReportedAt,
 		})
 		.from(venues);
 }

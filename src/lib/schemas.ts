@@ -102,15 +102,23 @@ const venueBase = z.object({
 	notes: optionalText(2000),
 	timeZone: timeZoneName.nullish(),
 	scale: z.enum(VENUE_SCALE_IDS).nullish(),
-	/** Google's types and review count, passed through from Place Details. */
+	/** Google's place types, passed through from Place Details. */
 	placeSignals: z
 		.object({
 			types: z.array(z.string().max(60)).max(40),
 			primaryType: z.string().max(60).nullable(),
-			ratingCount: z.number().int().min(0).nullable(),
 			fetchedAt: z.number().int().positive(),
 		})
 		.nullish(),
+	/** The public star rating you looked up, 0–5 to one decimal. */
+	publicRating: z
+		.number()
+		.min(0, 'Ratings run from 0 to 5')
+		.max(5, 'Ratings run from 0 to 5')
+		.refine((n) => Math.round(n * 10) === n * 10, 'One decimal place, like 4.3')
+		.nullish(),
+	/** How many reviews that rating is based on. */
+	publicReviewCount: z.number().int('A whole number').min(0).max(10_000_000).nullish(),
 });
 const pinComplete = (v: { lat?: number | null; lng?: number | null }) => (v.lat == null) === (v.lng == null);
 const pinIssue = { message: 'A pin needs both latitude and longitude', path: ['lat'] };

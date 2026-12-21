@@ -41,23 +41,28 @@ describe('parseDetails', () => {
 		expect(() => parseDetails({ id: 'p1' }, 'p1')).toThrow(MapsError);
 	});
 
-	it('reads the zone, primary type and review count, and ignores a zone it does not know', () => {
+	it('reads the zone and primary type, and ignores a zone it does not know', () => {
 		const pin = { id: 'p1', location: { latitude: 51.5, longitude: -0.12 } };
-		const d = parseDetails({ ...pin, types: ['bar', 'food'], primaryType: 'bar', timeZone: { id: 'Europe/London' }, userRatingCount: 1840 }, 'p1');
-		expect(d).toMatchObject({ types: ['bar', 'food'], primaryType: 'bar', timeZone: 'Europe/London', ratingCount: 1840 });
+		const d = parseDetails({ ...pin, types: ['bar', 'food'], primaryType: 'bar', timeZone: { id: 'Europe/London' } }, 'p1');
+		expect(d).toMatchObject({ types: ['bar', 'food'], primaryType: 'bar', timeZone: 'Europe/London' });
 
 		const bare = parseDetails({ ...pin, timeZone: { id: 'Mars/Olympus_Mons' } }, 'p1');
-		expect(bare).toMatchObject({ primaryType: null, timeZone: null, ratingCount: null });
+		expect(bare).toMatchObject({ primaryType: null, timeZone: null });
 	});
 
 	it('turns details into dated signals', () => {
 		const at = Date.UTC(2026, 11, 1);
-		expect(signalsOf({ types: ['cafe'], primaryType: 'cafe', ratingCount: 12 }, at)).toEqual({
-			types: ['cafe'],
-			primaryType: 'cafe',
-			ratingCount: 12,
-			fetchedAt: at,
-		});
+		expect(signalsOf({ types: ['cafe'], primaryType: 'cafe' }, at)).toEqual({ types: ['cafe'], primaryType: 'cafe', fetchedAt: at });
+	});
+
+	it('never asks Google for ratings or review counts (those are reported by you)', async () => {
+		const fetchFn = vi.fn(async () => new Response(JSON.stringify({ id: 'p1', location: { latitude: 1, longitude: 2 } })));
+		await placeDetails('KEY', { placeId: 'p1' }, fetchFn as unknown as typeof fetch);
+		await placeDetails('KEY', { placeId: 'p1', refresh: true }, fetchFn as unknown as typeof fetch);
+		for (const [, init] of fetchFn.mock.calls as unknown as [string, RequestInit][]) {
+			const mask = (init.headers as Record<string, string>)['X-Goog-FieldMask'];
+			expect(mask).not.toMatch(/rating|userRatingCount|displayName/i);
+		}
 	});
 });
 
@@ -104,6 +109,6 @@ describe('HTTP calls', () => {
 		const fetchFn = vi.fn(async () => new Response(JSON.stringify({ id: 'p1', location: { latitude: 1, longitude: 2 } })));
 		await placeDetails('KEY', { placeId: 'p1', refresh: true }, fetchFn as unknown as typeof fetch);
 		const [, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
-		expect((init.headers as Record<string, string>)['X-Goog-FieldMask']).toBe('id,location,types,primaryType,timeZone,userRatingCount');
+		expect((init.headers as Record<string, string>)['X-Goog-FieldMask']).toBe('id,location,types,primaryType,timeZone');
 	});
 });

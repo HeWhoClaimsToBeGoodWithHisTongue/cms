@@ -38,7 +38,7 @@ A place is recognised as the same place by its Google place ID when it has one, 
 
 Travel times need a pin at both ends. Without Google they are labelled rough estimates (straight-line distance plus a third, at a typical city speed for your travel mode). With Google they come from real routes and are cached for an hour.
 
-Each place can say what it's like: **busy and public** or **small and intimate** (set it on the place). When you haven't said, Google's place type (a park, museum or cinema is public) or review count (1,000 or more is popular; a bar or restaurant with fewer than 150 is likely small) stands in, marked as an estimate. With nothing to go on it stays unknown.
+Each place can say what it's like: **busy and public** or **small and intimate** (set it on the place). When you haven't said, two things stand in, marked as estimates: Google's place type (a park, museum or cinema is public), and the **public rating and review count you report** on the place (look it up on Google Maps and copy the stars and number of reviews). 1,000 reviews or more reads as popular; a bar or restaurant with fewer than 150 as likely small. With nothing to go on it stays unknown, and the data checks list the places with repeat visits that need a rating reported. A reported rating is your own note, so it's kept until you change it; the place page shows it with the date you noted it.
 
 ### Time zones
 
@@ -67,7 +67,7 @@ Every finding has the same shape:
 | `schedule.travel_unknown` | Dates under 90 minutes apart, but a place has no pin |
 | `venue.repeat` | Other dates at the same saved place, before or after, with the days between them. A warning when someone else is there the same day, or within 30 days at a place known to be small and intimate |
 | `venue.possible_repeat` | Dates at a place saved twice, or naming it only in free text |
-| `data.*` | What stops the rules being sure: missing end times, pins or zones, unlinked places, duplicates, end times before start times |
+| `data.*` | What stops the rules being sure: missing end times, pins or zones, unlinked places, duplicates, end times before start times, and places with repeat visits but no rating reported |
 
 The date form's notes read from the engine, and two actions expose it directly: `insights.scan` (every finding for dates in a range) and `insights.health` (data readiness). `npm run rules:demo` prints what the engine finds in each test scenario.
 
@@ -76,9 +76,9 @@ The date form's notes read from the engine, and two actions expose it directly: 
 1. In Google Cloud, enable **Places API (New)** and **Routes API**, and create an API key restricted to those two APIs.
 2. Add `MAPS_API_KEY=...` to `.dev.vars` locally and to `.secrets` for deploys.
 
-What goes to Google: the text you type into a place search, a rough location to bias results (your home base), and the pins of the two ends of a trip. People's names, notes and dates are never sent. Google's terms allow keeping a place ID forever but other content for at most 30 days, so the cron refreshes Google places (pin, types, review count) after 25 days and drops what it can't refresh by day 30; the rules ignore anything older. Calls are capped at 600 an hour as a guard against runaway costs.
+What goes to Google: the text you type into a place search, a rough location to bias results (your home base), and the pins of the two ends of a trip. People's names, notes and dates are never sent. Google's terms allow keeping a place ID forever but other content for at most 30 days, so the cron refreshes Google places (pin and types) after 25 days and drops what it can't refresh by day 30; the rules ignore anything older. Calls are capped at 600 an hour as a guard against runaway costs.
 
-Cost: Place Details asks for the review count, which bills every details call at Google's Enterprise rate (1,000 free a month, then about $20 per 1,000). Saving a place is one call and each Google place is refreshed once every 25 days, which keeps a personal book inside the free allowance.
+Cost: Place Details asks for the place's type and time zone, which bills each details call at Google's Pro rate (5,000 free a month). Ratings and review counts are never requested, since they would move every call to the Enterprise rate; you report those yourself.
 
 ## Run it locally
 

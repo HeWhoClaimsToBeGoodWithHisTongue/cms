@@ -134,13 +134,12 @@ export const VENUE_SCALE_IDS = VENUE_SCALES.map((s) => s.id) as [VenueScale, ...
 
 /**
  * What Google says about a place, kept only as long as its terms allow cached
- * content (refreshed after 25 days, dropped by 30, like the pin).
+ * content (refreshed after 25 days, dropped by 30, like the pin). Ratings and review
+ * counts aren't fetched: you look them up and report them (see `publicRating`).
  */
 export type PlaceSignals = {
 	types: string[];
 	primaryType: string | null;
-	/** Number of Google reviews: the one popularity signal Google exposes. */
-	ratingCount: number | null;
 	fetchedAt: number;
 };
 

@@ -47,6 +47,9 @@ export function venue(id: string, spec: Partial<VenueFact> & { name: string }): 
 		timeZone: LONDON,
 		scale: null,
 		placeSignals: null,
+		publicRating: null,
+		publicReviewCount: null,
+		ratingReportedAt: null,
 		...spec,
 	};
 }
@@ -71,7 +74,7 @@ export const VENUES = {
 		provider: 'google',
 		providerPlaceId: 'g-park',
 		geocodedAt: NOW - 3 * DAY,
-		placeSignals: { types: ['park', 'tourist_attraction'], primaryType: 'park', ratingCount: 21_000, fetchedAt: NOW - 3 * DAY },
+		placeSignals: { types: ['park', 'tourist_attraction'], primaryType: 'park', fetchedAt: NOW - 3 * DAY },
 	}),
 };
 

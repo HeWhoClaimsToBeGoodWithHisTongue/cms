@@ -15,16 +15,13 @@ const TIMEOUT_MS = 6_000;
  * Place Details fields. Billing follows the priciest field in the mask:
  *   Essentials  id, formattedAddress, shortFormattedAddress, location, addressComponents, types
  *   Pro         primaryType, timeZone
- *   Enterprise  userRatingCount (the only popularity signal Google offers)
- * so every details call is an Enterprise call (1,000 free a month, then about $20 per
- * 1,000). A personal book saves a handful of places a month and refreshes each one
- * every 25 days, which stays well inside the free allowance. The name still comes from
- * the autocomplete suggestion; `displayName` would add nothing but cost.
+ * so every details call is a Pro call (5,000 free a month). Ratings and review counts
+ * (`rating`, `userRatingCount`) would make it Enterprise; you report those yourself
+ * instead. The name comes from the autocomplete suggestion, so `displayName` isn't asked for.
  */
-const DETAIL_FIELDS =
-	'id,formattedAddress,shortFormattedAddress,location,addressComponents,types,primaryType,timeZone,userRatingCount';
+const DETAIL_FIELDS = 'id,formattedAddress,shortFormattedAddress,location,addressComponents,types,primaryType,timeZone';
 /** What the 25-day refresh renews: everything cached under Google's 30-day terms. */
-const REFRESH_FIELDS = 'id,location,types,primaryType,timeZone,userRatingCount';
+const REFRESH_FIELDS = 'id,location,types,primaryType,timeZone';
 
 type Fetch = typeof fetch;
 
@@ -109,8 +106,6 @@ export type PlaceDetails = {
 	primaryType: string | null;
 	/** IANA zone of the place, when Google returns one. */
 	timeZone: string | null;
-	/** Google review count; null when the place has none or the field wasn't returned. */
-	ratingCount: number | null;
 };
 
 type DetailsResponse = {
@@ -122,7 +117,6 @@ type DetailsResponse = {
 	types?: string[];
 	primaryType?: string;
 	timeZone?: { id?: string };
-	userRatingCount?: number;
 };
 
 const AREA_TYPES = ['sublocality_level_1', 'sublocality', 'neighborhood', 'locality'];
@@ -149,13 +143,12 @@ export function parseDetails(body: DetailsResponse, placeId: string): PlaceDetai
 		types: body.types ?? [],
 		primaryType: body.primaryType ?? null,
 		timeZone: body.timeZone?.id && isTimeZone(body.timeZone.id) ? body.timeZone.id : null,
-		ratingCount: typeof body.userRatingCount === 'number' ? body.userRatingCount : null,
 	};
 }
 
 /** Google's view of a place as the cached signals the rules engine reads. */
-export function signalsOf(place: Pick<PlaceDetails, 'types' | 'primaryType' | 'ratingCount'>, fetchedAt: number): PlaceSignals {
-	return { types: place.types, primaryType: place.primaryType, ratingCount: place.ratingCount, fetchedAt };
+export function signalsOf(place: Pick<PlaceDetails, 'types' | 'primaryType'>, fetchedAt: number): PlaceSignals {
+	return { types: place.types, primaryType: place.primaryType, fetchedAt };
 }
 
 /** Address and pin for a place. `refresh` asks only for what a stored place needs renewing. */

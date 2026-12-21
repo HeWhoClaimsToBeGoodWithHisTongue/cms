@@ -23,6 +23,9 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { VENUE_SCALES, type VenueScale } from '@/lib/domain';
+import { shortDate } from '@/lib/client/format';
+import { parseCountInput, parseRatingInput } from '@/lib/rating';
+import { mapsLink } from '@/lib/geo';
 import { useAppMutation } from '@/lib/client/mutations';
 import { keys, venuesQuery } from '@/lib/client/query';
 import type { VenueInput } from '@/lib/schemas';
@@ -39,7 +42,18 @@ export type VenueSheetOptions = {
 };
 
 /** `unsure` stands for "not said", since a select can't hold an empty value. */
-type Values = { name: string; area: string; address: string; notes: string; pin: Pin; scale: VenueScale | 'unsure' };
+type Values = {
+	name: string;
+	area: string;
+	address: string;
+	notes: string;
+	pin: Pin;
+	scale: VenueScale | 'unsure';
+	/** As typed: "4.4". Parsed on save. */
+	publicRating: string;
+	/** As typed: "1,203". Parsed on save. */
+	publicReviewCount: string;
+};
 
 function defaults({ venue, name }: VenueSheetOptions): Values {
 	return {
@@ -48,6 +62,8 @@ function defaults({ venue, name }: VenueSheetOptions): Values {
 		address: venue?.address ?? '',
 		notes: venue?.notes ?? '',
 		scale: venue?.scale ?? 'unsure',
+		publicRating: venue?.publicRating != null ? venue.publicRating.toFixed(1) : '',
+		publicReviewCount: venue?.publicReviewCount != null ? String(venue.publicReviewCount) : '',
 		pin: {
 			lat: venue?.lat ?? null,
 			lng: venue?.lng ?? null,
@@ -98,6 +114,8 @@ export function VenueSheet({ open, options, onClose }: { open: boolean; options:
 					address: blankToNull(value.address),
 					notes: blankToNull(value.notes),
 					scale: value.scale === 'unsure' ? null : value.scale,
+					publicRating: parseRatingInput(value.publicRating),
+					publicReviewCount: parseCountInput(value.publicReviewCount),
 					...value.pin,
 				})
 				.catch(() => undefined);
@@ -254,6 +272,72 @@ export function VenueSheet({ open, options, onClose }: { open: boolean; options:
 						</FormField>
 					)}
 				</form.Field>
+
+				<div className="flex flex-col gap-2">
+					<div className="grid grid-cols-2 gap-3">
+						<form.Field
+							name="publicRating"
+							validators={{
+								onChange: ({ value }) => (Number.isNaN(parseRatingInput(value)) ? 'Stars from 0 to 5, like 4.4' : undefined),
+							}}
+						>
+							{(field) => (
+								<FormField field={field} label="Public rating">
+									<Input
+										id={field.name}
+										inputMode="decimal"
+										autoComplete="off"
+										placeholder="4.4"
+										value={field.state.value}
+										onBlur={field.handleBlur}
+										onChange={(e) => field.handleChange(e.target.value)}
+										aria-invalid={field.state.meta.errors.length > 0}
+									/>
+								</FormField>
+							)}
+						</form.Field>
+						<form.Field
+							name="publicReviewCount"
+							validators={{
+								onChange: ({ value }) => (Number.isNaN(parseCountInput(value)) ? 'A whole number, like 1,203' : undefined),
+							}}
+						>
+							{(field) => (
+								<FormField field={field} label="Reviews">
+									<Input
+										id={field.name}
+										inputMode="numeric"
+										autoComplete="off"
+										placeholder="1,203"
+										value={field.state.value}
+										onBlur={field.handleBlur}
+										onChange={(e) => field.handleChange(e.target.value)}
+										aria-invalid={field.state.meta.errors.length > 0}
+									/>
+								</FormField>
+							)}
+						</form.Field>
+					</div>
+					<form.Subscribe selector={(s) => [s.values.name, s.values.address, s.values.pin] as const}>
+						{([name, address, pin]) => (
+							<p className="text-muted-foreground text-sm text-pretty">
+								Copy the stars and number of reviews from Google Maps or wherever you trust. The review count tells a busy
+								place from a small one.{' '}
+								{name.trim() && (
+									<a
+										href={mapsLink({ name, address, ...pin })}
+										target="_blank"
+										rel="noreferrer noopener"
+										className="text-foreground font-medium underline underline-offset-4"
+									>
+										Look it up
+									</a>
+								)}
+								{venue?.ratingReportedAt != null && <> Last noted {shortDate(venue.ratingReportedAt)}.</>}
+							</p>
+						)}
+					</form.Subscribe>
+				</div>
 
 				<form.Field name="notes">
 					{(field) => (

@@ -80,6 +80,21 @@ describe('checkData', () => {
 		]);
 	});
 
+	it('asks for a rating report where repeats can happen but the place is unknown', () => {
+		const owlUnknown = { ...VENUES.owl, scale: null };
+		const owlReported = { ...VENUES.owl, scale: null, publicReviewCount: 3200, publicRating: 4.5, ratingReportedAt: NOW - DAY };
+		const dates = [
+			date('a', { start: '2026-11-05 19:00', end: '2026-11-05 21:00', venueId: 'v-owl', status: 'done' }),
+			date('b', { start: '2026-12-05 19:00', end: '2026-12-05 21:00', venueId: 'v-owl' }),
+			date('c', { start: '2026-12-06 19:00', end: '2026-12-06 21:00', venueId: 'v-lantern' }), // one date: no repeat possible
+		];
+		const unknown = findingsOf(checkData(input({ venues: [owlUnknown, VENUES.lantern], dates })), 'data.venue_scale_unknown');
+		expect(unknown.map((f) => [f.data.venue.venueId, f.data.dates])).toEqual([['v-owl', 2]]);
+		expect(unknown[0].explanation).toContain('Report its public rating and review count');
+
+		expect(findingsOf(checkData(input({ venues: [owlReported, VENUES.lantern], dates })), 'data.venue_scale_unknown')).toHaveLength(0);
+	});
+
 	it('returns nothing for clean records', () => {
 		const findings = checkData(
 			input({ dates: [date('a', { start: '2026-12-05 19:00', end: '2026-12-05 21:00', venueId: 'v-owl' })], venues: [VENUES.owl] }),

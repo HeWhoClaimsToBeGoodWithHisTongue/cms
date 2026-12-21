@@ -1,5 +1,5 @@
 import type { EngineInput, FindingType } from '../../src/lib/rules';
-import { date, input, PINS, trip, venue, VENUES } from './rules';
+import { DAY, date, input, NOW, PINS, trip, venue, VENUES } from './rules';
 
 // Named situations, one per requirement. Each lists the finding types (with severity and
 // certainty) it must produce, so the demo is also a test. All people and places are fictional.
@@ -88,6 +88,44 @@ export const SCENARIOS: Scenario[] = [
 			subjects: ['maya-dec'],
 		}),
 		expect: ['venue.repeat warning/confirmed'],
+	},
+	{
+		name: 'A small wine bar nine days later, by its reported rating',
+		requirement: '3. Venue repetition: intimate, estimated from the review count you reported',
+		input: input({
+			venues: [
+				venue('v-fig', {
+					name: 'Little Fig',
+					...PINS.lantern,
+					provider: 'google',
+					providerPlaceId: 'g-fig',
+					geocodedAt: NOW - 2 * DAY,
+					placeSignals: { types: ['wine_bar', 'bar'], primaryType: 'wine_bar', fetchedAt: NOW - 2 * DAY },
+					publicRating: 4.8,
+					publicReviewCount: 38,
+					ratingReportedAt: NOW - 10 * DAY,
+				}),
+			],
+			dates: [
+				date('noor-fig', { start: '2026-11-26 19:00', end: '2026-11-26 21:00', venueId: 'v-fig', personId: 'noor', personName: 'Noor A.', status: 'done' }),
+				date('lucia-fig', { start: '2026-12-05 19:00', end: '2026-12-05 21:00', venueId: 'v-fig', personId: 'lucia', personName: 'Lucía F.' }),
+			],
+			subjects: ['lucia-fig'],
+		}),
+		expect: ['venue.repeat warning/confirmed'],
+	},
+	{
+		name: 'A big brasserie a week later, by its reported rating',
+		requirement: '3. Venue repetition: popular and public, from the review count you reported',
+		input: input({
+			venues: [venue('v-hall', { name: 'Grand Hall Brasserie', ...PINS.owl, provider: 'manual', publicRating: 4.2, publicReviewCount: 4200, ratingReportedAt: NOW - 5 * DAY })],
+			dates: [
+				date('kofi-hall', { start: '2026-11-28 13:00', end: '2026-11-28 15:00', venueId: 'v-hall', personId: 'kofi', personName: 'Kofi M.', status: 'done' }),
+				date('ren-hall', { start: '2026-12-05 13:00', end: '2026-12-05 15:00', venueId: 'v-hall', personId: 'ren', personName: 'Ren T.' }),
+			],
+			subjects: ['ren-hall'],
+		}),
+		expect: ['venue.repeat info/confirmed'],
 	},
 	{
 		name: 'The same park a week apart',

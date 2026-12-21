@@ -73,8 +73,14 @@ export const venues = sqliteTable(
 		timeZone: text('time_zone'),
 		/** What the place is like, as you've said: busy and public, or small and intimate. */
 		scale: text('scale').$type<VenueScale>(),
-		/** Google's types and review count, cached on the same 30-day terms as the pin. */
+		/** Google's place types, cached on the same 30-day terms as the pin. */
 		placeSignals: text('place_signals', { mode: 'json' }).$type<PlaceSignals>(),
+		/** The place's public star rating (0–5), as you looked it up and reported it. */
+		publicRating: real('public_rating'),
+		/** How many public reviews that rating is based on, as reported: the popularity signal. */
+		publicReviewCount: integer('public_review_count'),
+		/** When the rating or review count was last reported. */
+		ratingReportedAt: integer('rating_reported_at'),
 		createdAt: integer('created_at').notNull().default(now),
 		updatedAt: integer('updated_at').notNull().default(now),
 	},

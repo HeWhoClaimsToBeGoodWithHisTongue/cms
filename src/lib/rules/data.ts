@@ -1,6 +1,7 @@
 import { pinOf } from '../geo';
 import { matchVenue, venueNameFromTitle, type VenueLike } from '../venue-identity';
 import { usablePin, venueRef, type Context } from './context';
+import { classifyVenueScale } from './scale';
 import type { Finding, VenueFact } from './types';
 
 // Data readiness: what in the records stops the other rules from being sure. These look
@@ -97,6 +98,23 @@ export function dataFindings(ctx: Context): Finding[] {
 				upcoming: at.filter((d) => d.start > ctx.now).length,
 				reason: expired ? 'expired_google_pin' : 'no_pin',
 			},
+		});
+	}
+
+	for (const v of venues) {
+		const at = dates.filter((d) => d.active && d.fact.venueId === v.id);
+		if (at.length < 2) continue;
+		const scale = classifyVenueScale(v, ctx.now, ctx.cfg);
+		if (scale.scale !== 'unknown') continue;
+		out.push({
+			id: `data.venue_scale_unknown:${v.id}`,
+			type: 'data.venue_scale_unknown',
+			rule: { id: 'data.venue_scale_unknown', version: 1 },
+			severity: 'info',
+			certainty: 'confirmed',
+			subjects: { dateIds: at.map((d) => d.fact.id), venueIds: [v.id], personIds: [...new Set(at.map((d) => d.fact.personId))].sort() },
+			explanation: `${v.name} has ${at.length} dates, but nothing says whether it's busy and public or small and intimate (${scale.reason.replace(/\.$/, '').toLowerCase()}). Report its public rating and review count, or say what it's like, so repeat visits there can be judged.`,
+			data: { venue: venueRef(v, ctx.now, ctx.cfg), dates: at.length, scale },
 		});
 	}
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifyVenueScale, evaluate, findingsOf, venueVisitIntervals, type VenueFact } from '../src/lib/rules';
+import { classifyVenueScale, evaluate, findingsOf, venueVisitIntervals } from '../src/lib/rules';
 import { at, DAY, date, input, LONDON, NOW, PINS, venue, VENUES } from './fixtures/rules';
 
 const ofType = findingsOf;
@@ -124,43 +124,73 @@ describe('venue.possible_repeat', () => {
 });
 
 describe('classifyVenueScale', () => {
-	const signals = (s: Partial<NonNullable<VenueFact['placeSignals']>>) => ({
-		scale: null,
-		placeSignals: { types: [], primaryType: null, ratingCount: null, fetchedAt: NOW - DAY, ...s },
+	type Facts = Parameters<typeof classifyVenueScale>[0];
+	const place = (over: Partial<Facts> & { types?: string[]; primaryType?: string | null; signalsAt?: number }): Facts => {
+		const { types, primaryType, signalsAt, ...rest } = over;
+		return {
+			scale: null,
+			placeSignals: types || primaryType ? { types: types ?? [], primaryType: primaryType ?? null, fetchedAt: signalsAt ?? NOW - DAY } : null,
+			publicRating: null,
+			publicReviewCount: null,
+			ratingReportedAt: null,
+			...rest,
+		};
+	};
+	const reported = (reviews: number, rating = 4.4, daysAgo = 2) => ({
+		publicReviewCount: reviews,
+		publicRating: rating,
+		ratingReportedAt: NOW - daysAgo * DAY,
 	});
 
 	it('trusts what you said above anything else', () => {
-		expect(classifyVenueScale({ scale: 'intimate', placeSignals: signals({ ratingCount: 50_000 }).placeSignals }, NOW)).toMatchObject({
+		expect(classifyVenueScale(place({ scale: 'intimate', ...reported(50_000) }), NOW)).toMatchObject({
 			scale: 'intimate',
 			certainty: 'confirmed',
 			basis: 'you',
 		});
 	});
 
-	it('reads public kinds of place from Google types', () => {
-		expect(classifyVenueScale(signals({ primaryType: 'museum', ratingCount: 20 }), NOW)).toMatchObject({
+	it('reads public kinds of place from Google types, whatever the review count', () => {
+		expect(classifyVenueScale(place({ primaryType: 'museum', ...reported(20) }), NOW)).toMatchObject({
 			scale: 'public',
 			certainty: 'estimated',
 			basis: 'google_type',
-			evidence: { matchedType: 'museum' },
+			evidence: { matchedType: 'museum', reviewCount: 20 },
 		});
 	});
 
-	it('reads popularity from a high review count', () => {
-		expect(classifyVenueScale(signals({ primaryType: 'bar', ratingCount: 2400 }), NOW)).toMatchObject({ scale: 'public', basis: 'google_reviews' });
+	it('reads popularity from the review count you reported, with or without Google', () => {
+		expect(classifyVenueScale(place({ primaryType: 'bar', ...reported(2400) }), NOW)).toMatchObject({ scale: 'public', basis: 'reported_reviews' });
+		expect(classifyVenueScale(place({ ...reported(1000) }), NOW)).toMatchObject({ scale: 'public', certainty: 'estimated' });
 	});
 
-	it('reads a small room from a food or drink place with few reviews', () => {
-		expect(classifyVenueScale(signals({ primaryType: 'wine_bar', ratingCount: 40 }), NOW)).toMatchObject({ scale: 'intimate', certainty: 'estimated' });
-		expect(classifyVenueScale(signals({ types: ['italian_restaurant'], ratingCount: 90 }), NOW).scale).toBe('intimate');
+	it('reads a small room from a food or drink place with few reported reviews', () => {
+		expect(classifyVenueScale(place({ primaryType: 'wine_bar', ...reported(40, 4.8) }), NOW)).toMatchObject({
+			scale: 'intimate',
+			certainty: 'estimated',
+			evidence: { reviewCount: 40, rating: 4.8, reportedDaysAgo: 2, matchedType: 'wine_bar' },
+		});
+		expect(classifyVenueScale(place({ types: ['italian_restaurant'], ...reported(90) }), NOW).scale).toBe('intimate');
 	});
 
-	it('stays unknown in the middle ground, without signals, or with expired ones', () => {
-		expect(classifyVenueScale(signals({ primaryType: 'cafe', ratingCount: 400 }), NOW)).toMatchObject({ scale: 'unknown', certainty: 'uncertain' });
-		expect(classifyVenueScale(signals({ primaryType: 'gym', ratingCount: 20 }), NOW).scale).toBe('unknown');
-		expect(classifyVenueScale({ scale: null, placeSignals: null }, NOW)).toMatchObject({ scale: 'unknown', basis: 'none' });
-		const old = classifyVenueScale(signals({ primaryType: 'museum', fetchedAt: NOW - 40 * DAY }), NOW);
-		expect(old).toMatchObject({ scale: 'unknown', evidence: { signalsAgeDays: 40 } });
+	it('only guesses small, uncertainly, when nothing says what kind of place it is', () => {
+		expect(classifyVenueScale(place({ ...reported(40) }), NOW)).toMatchObject({ scale: 'intimate', certainty: 'uncertain' });
+		expect(classifyVenueScale(place({ primaryType: 'gym', ...reported(20) }), NOW).scale).toBe('unknown');
+	});
+
+	it('keeps a reported rating however old it is (it is your note, not cached Google content)', () => {
+		expect(classifyVenueScale(place({ ...reported(2000, 4.1, 400) }), NOW)).toMatchObject({
+			scale: 'public',
+			evidence: { reportedDaysAgo: 400 },
+		});
+	});
+
+	it('stays unknown in the middle ground, with nothing reported, or with expired Google types', () => {
+		expect(classifyVenueScale(place({ primaryType: 'cafe', ...reported(400) }), NOW)).toMatchObject({ scale: 'unknown', certainty: 'uncertain' });
+		expect(classifyVenueScale(place({}), NOW)).toMatchObject({ scale: 'unknown', basis: 'none' });
+		expect(classifyVenueScale(place({ primaryType: 'bar' }), NOW).scale).toBe('unknown');
+		const old = classifyVenueScale(place({ primaryType: 'museum', signalsAt: NOW - 40 * DAY }), NOW);
+		expect(old).toMatchObject({ scale: 'unknown', evidence: { signalsAgeDays: 40, primaryType: null } });
 	});
 });
 

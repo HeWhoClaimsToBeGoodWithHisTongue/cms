@@ -2,7 +2,7 @@ import { calendarDaysBetween } from '../time';
 import { matchVenue, nameSimilarity, venueNameFromTitle, type VenueLike } from '../venue-identity';
 import { daysApart, sortedIds, usablePin, venueRef, type Context, type DateInfo } from './context';
 import { classifyVenueScale } from './scale';
-import type { Finding, VenueFact, VisitRef } from './types';
+import { RULES, type Finding, type VenueFact, type VisitRef } from './types';
 
 // Venue rules: the same place chosen for different dates, and dates at places that are
 // probably the same one saved twice or only named in free text.
@@ -77,7 +77,7 @@ export function venueRepeatFindings(ctx: Context): Finding<'venue.repeat'>[] {
 		out.push({
 			id: `venue.repeat:${s.fact.id}`,
 			type: 'venue.repeat',
-			rule: { id: 'venue.repeat', version: 1 },
+			rule: { id: 'venue.repeat', version: RULES['venue.repeat'].version },
 			severity,
 			certainty: 'confirmed',
 			subjects: {
