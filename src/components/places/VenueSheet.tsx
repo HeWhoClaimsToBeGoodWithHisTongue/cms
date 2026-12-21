@@ -20,7 +20,9 @@ import {
 import { Button } from '@/components/ui/button';
 import { FieldGroup } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { VENUE_SCALES, type VenueScale } from '@/lib/domain';
 import { useAppMutation } from '@/lib/client/mutations';
 import { keys, venuesQuery } from '@/lib/client/query';
 import type { VenueInput } from '@/lib/schemas';
@@ -36,7 +38,8 @@ export type VenueSheetOptions = {
 	onDeleted?: () => void;
 };
 
-type Values = { name: string; area: string; address: string; notes: string; pin: Pin };
+/** `unsure` stands for "not said", since a select can't hold an empty value. */
+type Values = { name: string; area: string; address: string; notes: string; pin: Pin; scale: VenueScale | 'unsure' };
 
 function defaults({ venue, name }: VenueSheetOptions): Values {
 	return {
@@ -44,6 +47,7 @@ function defaults({ venue, name }: VenueSheetOptions): Values {
 		area: venue?.area ?? '',
 		address: venue?.address ?? '',
 		notes: venue?.notes ?? '',
+		scale: venue?.scale ?? 'unsure',
 		pin: {
 			lat: venue?.lat ?? null,
 			lng: venue?.lng ?? null,
@@ -93,6 +97,7 @@ export function VenueSheet({ open, options, onClose }: { open: boolean; options:
 					area: blankToNull(value.area),
 					address: blankToNull(value.address),
 					notes: blankToNull(value.notes),
+					scale: value.scale === 'unsure' ? null : value.scale,
 					...value.pin,
 				})
 				.catch(() => undefined);
@@ -222,6 +227,30 @@ export function VenueSheet({ open, options, onClose }: { open: boolean; options:
 									/>
 								)}
 							</form.Subscribe>
+						</FormField>
+					)}
+				</form.Field>
+
+				<form.Field name="scale">
+					{(field) => (
+						<FormField
+							field={field}
+							label="What it's like"
+							description="Tells the repeat-visit check whether staff are likely to remember faces."
+						>
+							<Select value={field.state.value} onValueChange={(v) => field.handleChange(v as Values['scale'])}>
+								<SelectTrigger id={field.name} className="w-full">
+									<SelectValue />
+								</SelectTrigger>
+								<SelectContent>
+									<SelectItem value="unsure">Not sure</SelectItem>
+									{VENUE_SCALES.map((s) => (
+										<SelectItem key={s.id} value={s.id}>
+											{s.label}
+										</SelectItem>
+									))}
+								</SelectContent>
+							</Select>
 						</FormField>
 					)}
 				</form.Field>

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { autocomplete, MapsError, parseDetails, parseRoute, parseSuggestions, placeDetails, routeRequest } from '../src/server/maps/google';
+import { autocomplete, MapsError, parseDetails, parseRoute, parseSuggestions, placeDetails, routeRequest, signalsOf } from '../src/server/maps/google';
 
 describe('parseSuggestions', () => {
 	it('keeps place predictions with a name and drops query predictions', () => {
@@ -39,6 +39,25 @@ describe('parseDetails', () => {
 
 	it('throws when there is no pin', () => {
 		expect(() => parseDetails({ id: 'p1' }, 'p1')).toThrow(MapsError);
+	});
+
+	it('reads the zone, primary type and review count, and ignores a zone it does not know', () => {
+		const pin = { id: 'p1', location: { latitude: 51.5, longitude: -0.12 } };
+		const d = parseDetails({ ...pin, types: ['bar', 'food'], primaryType: 'bar', timeZone: { id: 'Europe/London' }, userRatingCount: 1840 }, 'p1');
+		expect(d).toMatchObject({ types: ['bar', 'food'], primaryType: 'bar', timeZone: 'Europe/London', ratingCount: 1840 });
+
+		const bare = parseDetails({ ...pin, timeZone: { id: 'Mars/Olympus_Mons' } }, 'p1');
+		expect(bare).toMatchObject({ primaryType: null, timeZone: null, ratingCount: null });
+	});
+
+	it('turns details into dated signals', () => {
+		const at = Date.UTC(2026, 11, 1);
+		expect(signalsOf({ types: ['cafe'], primaryType: 'cafe', ratingCount: 12 }, at)).toEqual({
+			types: ['cafe'],
+			primaryType: 'cafe',
+			ratingCount: 12,
+			fetchedAt: at,
+		});
 	});
 });
 
@@ -81,10 +100,10 @@ describe('HTTP calls', () => {
 		await expect(placeDetails('BAD', { placeId: 'p1' }, failing as unknown as typeof fetch)).rejects.toThrow('API key not valid');
 	});
 
-	it('asks for the cheap field mask when only refreshing a pin', async () => {
+	it('asks only for what a stored place needs renewing on a refresh', async () => {
 		const fetchFn = vi.fn(async () => new Response(JSON.stringify({ id: 'p1', location: { latitude: 1, longitude: 2 } })));
-		await placeDetails('KEY', { placeId: 'p1', pinOnly: true }, fetchFn as unknown as typeof fetch);
+		await placeDetails('KEY', { placeId: 'p1', refresh: true }, fetchFn as unknown as typeof fetch);
 		const [, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
-		expect((init.headers as Record<string, string>)['X-Goog-FieldMask']).toBe('id,location');
+		expect((init.headers as Record<string, string>)['X-Goog-FieldMask']).toBe('id,location,types,primaryType,timeZone,userRatingCount');
 	});
 });

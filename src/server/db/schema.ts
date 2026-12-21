@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
-import type { GhostedBy, OutingStatus, PersonEventKind, ReminderKind, Source, Stage, VenueProvider } from '../../lib/domain';
+import type { GhostedBy, OutingStatus, PersonEventKind, PlaceSignals, ReminderKind, Source, Stage, VenueProvider, VenueScale } from '../../lib/domain';
 
 // All timestamps are epoch milliseconds so they serialize cleanly to the client.
 // Calendar-only values (birthday, met on) are ISO `YYYY-MM-DD` strings.
@@ -69,6 +69,12 @@ export const venues = sqliteTable(
 		geocodedAt: integer('geocoded_at'),
 		category: text('category'),
 		notes: text('notes'),
+		/** IANA zone of the place ("Europe/London"). From Google, or null when unknown. */
+		timeZone: text('time_zone'),
+		/** What the place is like, as you've said: busy and public, or small and intimate. */
+		scale: text('scale').$type<VenueScale>(),
+		/** Google's types and review count, cached on the same 30-day terms as the pin. */
+		placeSignals: text('place_signals', { mode: 'json' }).$type<PlaceSignals>(),
 		createdAt: integer('created_at').notNull().default(now),
 		updatedAt: integer('updated_at').notNull().default(now),
 	},
@@ -91,6 +97,8 @@ export const outings = sqliteTable(
 		startsAt: integer('starts_at').notNull(),
 		/** Null means "the usual length" (DEFAULT_DATE_MINUTES or the setting). */
 		endsAt: integer('ends_at'),
+		/** IANA zone the times were entered in. Null on dates saved before zones were kept. */
+		timeZone: text('time_zone'),
 		/** Free-text place, kept for dates without a venue and as a fallback label. */
 		location: text('location'),
 		venueId: text('venue_id').references(() => venues.id, { onDelete: 'set null' }),

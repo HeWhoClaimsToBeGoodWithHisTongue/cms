@@ -63,8 +63,11 @@ export async function travelFromHome(venue: Venue, settings: Settings): Promise<
 	return home && here ? travelBetween(home, here, settings.travelMode) : null;
 }
 
-/** Pin bookkeeping: only Google pins carry a place ID and a fetch time (they expire after 30 days). */
-function pinFields(v: Pick<VenueInput, 'lat' | 'lng' | 'provider' | 'providerPlaceId'>) {
+/**
+ * Pin bookkeeping: only Google pins carry a place ID, a fetch time and Google's signals
+ * (all expire after 30 days). Signals missing on a Google pin are filled in by the cron.
+ */
+function pinFields(v: Pick<VenueInput, 'lat' | 'lng' | 'provider' | 'providerPlaceId' | 'placeSignals'>) {
 	const pinned = v.lat != null && v.lng != null;
 	const provider = v.provider ?? (pinned ? 'manual' : null);
 	const google = provider === 'google' && v.providerPlaceId ? v.providerPlaceId : null;
@@ -74,6 +77,7 @@ function pinFields(v: Pick<VenueInput, 'lat' | 'lng' | 'provider' | 'providerPla
 		provider: google ? ('google' as const) : pinned ? (provider === 'google' ? 'manual' : provider) : null,
 		providerPlaceId: google,
 		geocodedAt: google && pinned ? Date.now() : null,
+		placeSignals: google ? (v.placeSignals ?? null) : null,
 	};
 }
 
@@ -95,6 +99,8 @@ export async function createVenue(db: Db, input: VenueInput): Promise<Venue> {
 			area: input.area ?? null,
 			category: input.category ?? null,
 			notes: input.notes ?? null,
+			timeZone: input.timeZone ?? null,
+			scale: input.scale ?? null,
 			...pinFields(input),
 		})
 		.returning();
@@ -105,14 +111,26 @@ export async function updateVenue(db: Db, id: string, patch: Partial<VenueInput>
 	const current = await findVenue(db, id);
 	if (!current) return null;
 	const touchesPin = 'lat' in patch || 'lng' in patch || 'provider' in patch || 'providerPlaceId' in patch;
-	const { lat, lng, provider, providerPlaceId, ...rest } = patch;
+	const { lat, lng, provider, providerPlaceId, placeSignals, ...rest } = patch;
+	// Pin changes arrive as a complete set (lat, lng, provider, place ID).
+	let pin: Partial<ReturnType<typeof pinFields>> = touchesPin ? pinFields({ lat, lng, provider, providerPlaceId, placeSignals }) : {};
+	// The edit form resends an unchanged pin: it wasn't fetched again, so its fetch time
+	// (which starts Google's 30-day clock) and its signals stay as they were.
+	if (
+		touchesPin &&
+		pin.provider === 'google' &&
+		pin.providerPlaceId === current.providerPlaceId &&
+		pin.lat === current.lat &&
+		pin.lng === current.lng
+	) {
+		pin = { ...pin, geocodedAt: current.geocodedAt, placeSignals: placeSignals ?? current.placeSignals };
+	}
 	const [venue] = await db
 		.update(venues)
 		.set({
 			...rest,
 			...(patch.name ? { nameKey: normalizeVenueName(patch.name) } : {}),
-			// Pin changes arrive as a complete set (lat, lng, provider, place ID).
-			...(touchesPin ? pinFields({ lat, lng, provider, providerPlaceId }) : {}),
+			...pin,
 			updatedAt: Date.now(),
 		})
 		.where(eq(venues.id, id))
@@ -174,6 +192,8 @@ export async function mergeVenues(db: Db, sourceId: string, targetId: string): P
 				area: target.area ?? source.area,
 				category: target.category ?? source.category,
 				notes,
+				timeZone: target.timeZone ?? source.timeZone,
+				scale: target.scale ?? source.scale,
 				...(takePin
 					? {
 							lat: source.lat,
@@ -181,6 +201,7 @@ export async function mergeVenues(db: Db, sourceId: string, targetId: string): P
 							provider: source.provider,
 							providerPlaceId: source.providerPlaceId,
 							geocodedAt: source.geocodedAt,
+							placeSignals: source.placeSignals,
 						}
 					: {}),
 				updatedAt: Date.now(),

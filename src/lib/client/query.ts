@@ -36,7 +36,16 @@ export const keys = {
 	settings: ['settings'] as const,
 	/** Under `outings` so any date change re-runs open checks. */
 	schedule: (input: ScheduleQueryInput) =>
-		['outings', 'check', input.startsAt, input.endsAt ?? null, input.venueId ?? null, input.personId ?? null, input.excludeId ?? null] as const,
+		[
+			'outings',
+			'check',
+			input.startsAt,
+			input.endsAt ?? null,
+			input.venueId ?? null,
+			input.personId ?? null,
+			input.excludeId ?? null,
+			input.timeZone ?? null,
+		] as const,
 };
 
 export type ScheduleQueryInput = {
@@ -45,6 +54,10 @@ export type ScheduleQueryInput = {
 	venueId?: string | null;
 	personId?: string | null;
 	excludeId?: string | null;
+	/** The zone the draft's times are in. */
+	timeZone?: string | null;
+	/** The viewer's zone, the fallback for dates saved without one. */
+	viewerTimeZone?: string | null;
 };
 
 export const tzOffset = () => -new Date().getTimezoneOffset();

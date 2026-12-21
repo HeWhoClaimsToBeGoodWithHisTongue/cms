@@ -1,4 +1,4 @@
-import { useForm } from '@tanstack/react-form';
+import { useForm, useStore } from '@tanstack/react-form';
 import { useQuery } from '@tanstack/react-query';
 import { actions } from 'astro:actions';
 import { Trash2 } from 'lucide-react';
@@ -23,10 +23,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { ScheduleNotes } from '@/components/places/ScheduleNotes';
 import { VenuePicker } from '@/components/places/VenuePicker';
-import { DAY_MS, OUTING_STATUSES, type OutingStatus } from '@/lib/domain';
+import { OUTING_STATUSES, type OutingStatus } from '@/lib/domain';
 import { durationLabel } from '@/lib/geo';
-import { fromDateTimeInputs, toDateInput, toTimeInput } from '@/lib/client/format';
-import { settingsQuery } from '@/lib/client/query';
+import { isTimeZone, localDate, localTime, offsetLabel, systemTimeZone, zonedRange } from '@/lib/time';
+import { settingsQuery, venuesQuery } from '@/lib/client/query';
 import { useAppMutation } from '@/lib/client/mutations';
 import type { OutingInput } from '@/lib/schemas';
 import type { Outing } from '@/server/db/schema';
@@ -67,14 +67,14 @@ type Values = {
 	remind: string;
 };
 
-function defaults({ outing, personId, day, venueId }: OutingSheetOptions): Values {
+function defaults({ outing, personId, day, venueId }: OutingSheetOptions, zone: string): Values {
 	if (outing) {
 		return {
 			personId: outing.personId,
 			title: outing.title,
-			date: toDateInput(outing.startsAt),
-			time: toTimeInput(outing.startsAt),
-			endTime: outing.endsAt ? toTimeInput(outing.endsAt) : '',
+			date: localDate(outing.startsAt, zone),
+			time: localTime(outing.startsAt, zone),
+			endTime: outing.endsAt ? localTime(outing.endsAt, zone) : '',
 			venueId: outing.venueId,
 			location: outing.location ?? '',
 			status: outing.status,
@@ -87,7 +87,7 @@ function defaults({ outing, personId, day, venueId }: OutingSheetOptions): Value
 	return {
 		personId: personId ?? '',
 		title: '',
-		date: toDateInput(day ?? Date.now()),
+		date: localDate(day ?? Date.now(), zone),
 		time: '19:30',
 		endTime: '',
 		venueId: venueId ?? null,
@@ -100,20 +100,18 @@ function defaults({ outing, personId, day, venueId }: OutingSheetOptions): Value
 	};
 }
 
-function times(v: Pick<Values, 'date' | 'time' | 'endTime'>) {
-	const startsAt = fromDateTimeInputs(v.date, v.time);
-	if (!v.endTime) return { startsAt, endsAt: null };
-	let endsAt = fromDateTimeInputs(v.date, v.endTime);
-	if (endsAt <= startsAt) endsAt += DAY_MS;
-	return { startsAt, endsAt };
+/** Start and end instants, reading the form's wall-clock times in the date's zone. */
+function times(v: Pick<Values, 'date' | 'time' | 'endTime'>, zone: string) {
+	return zonedRange(v.date, v.time || '19:00', v.endTime, zone);
 }
 
-function toInput(v: Values): OutingInput {
+function toInput(v: Values, zone: string): OutingInput {
 	const spend = v.spend.trim() === '' ? null : Number(v.spend.replace(',', '.'));
 	return {
 		personId: v.personId,
 		title: v.title.trim(),
-		...times(v),
+		...times(v, zone),
+		timeZone: zone,
 		venueId: v.venueId,
 		location: blankToNull(v.location),
 		status: v.status,
@@ -135,6 +133,19 @@ export function OutingSheet({
 }) {
 	const outing = options.outing;
 	const { data: settings } = useQuery(settingsQuery());
+	const { data: venues } = useQuery(venuesQuery());
+	const browserZone = systemTimeZone();
+
+	/**
+	 * The zone the times are read in: a newly chosen place's zone, else the zone the date
+	 * was saved in (dates saved before zones were kept were entered in the browser's zone).
+	 */
+	const zoneFor = (venueId: string | null) => {
+		const venueZone = venues?.find((v) => v.id === venueId)?.timeZone ?? null;
+		const savedZone = isTimeZone(outing?.timeZone) ? outing.timeZone : null;
+		const venueChanged = !outing || venueId !== outing.venueId;
+		return (venueChanged ? (venueZone ?? savedZone) : (savedZone ?? venueZone)) ?? browserZone;
+	};
 
 	const save = useAppMutation(
 		(input: OutingInput) =>
@@ -154,11 +165,12 @@ export function OutingSheet({
 	});
 
 	const form = useForm({
-		defaultValues: defaults(options),
+		defaultValues: defaults(options, zoneFor(outing?.venueId ?? options.venueId ?? null)),
 		onSubmit: async ({ value }) => {
-			await save.mutateAsync(toInput(value)).catch(() => undefined);
+			await save.mutateAsync(toInput(value, zoneFor(value.venueId))).catch(() => undefined);
 		},
 	});
+	const zone = zoneFor(useStore(form.store, (s) => s.values.venueId));
 
 	return (
 		<FormSheet
@@ -239,6 +251,11 @@ export function OutingSheet({
 				</form.Field>
 
 				<div className="grid grid-cols-2 gap-3">
+					{zone !== browserZone && (
+						<p className="text-muted-foreground col-span-2 -mb-1 text-sm">
+							Times are local to the place: {zone.replace(/^.*\//, '').replaceAll('_', ' ')} ({offsetLabel(Date.now(), zone)}).
+						</p>
+					)}
 					<form.Field name="time">
 						{(field) => (
 							<FormField field={field} label="From">
@@ -289,7 +306,14 @@ export function OutingSheet({
 							<ScheduleNotes
 								input={
 									valid
-										? { ...times({ date, time, endTime }), venueId, personId: personId || null, excludeId: outing?.id ?? null }
+										? {
+												...times({ date, time, endTime }, zone),
+												venueId,
+												personId: personId || null,
+												excludeId: outing?.id ?? null,
+												timeZone: zone,
+												viewerTimeZone: browserZone,
+											}
 										: null
 								}
 							/>

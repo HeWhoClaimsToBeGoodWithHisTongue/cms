@@ -121,6 +121,30 @@ export const VENUE_PROVIDERS = ['google', 'device', 'manual'] as const;
 export type VenueProvider = (typeof VENUE_PROVIDERS)[number];
 
 /**
+ * What a place is like, as you know it. It outranks anything inferred from Google:
+ * a busy public place is somewhere nobody notices who you came with; a small,
+ * intimate one is somewhere the staff might.
+ */
+export const VENUE_SCALES = [
+	{ id: 'public', label: 'Busy, public place' },
+	{ id: 'intimate', label: 'Small and intimate' },
+] as const;
+export type VenueScale = (typeof VENUE_SCALES)[number]['id'];
+export const VENUE_SCALE_IDS = VENUE_SCALES.map((s) => s.id) as [VenueScale, ...VenueScale[]];
+
+/**
+ * What Google says about a place, kept only as long as its terms allow cached
+ * content (refreshed after 25 days, dropped by 30, like the pin).
+ */
+export type PlaceSignals = {
+	types: string[];
+	primaryType: string | null;
+	/** Number of Google reviews: the one popularity signal Google exposes. */
+	ratingCount: number | null;
+	fetchedAt: number;
+};
+
+/**
  * How you get about. `kmh` is a rough door-to-door city speed used when Google
  * can't be asked (no key, no pin, or the request failed).
  */
