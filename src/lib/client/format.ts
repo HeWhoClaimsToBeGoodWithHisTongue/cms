@@ -89,3 +89,13 @@ export function fromDateTimeInputs(date: string, time: string) {
 	const [hh, mm] = (time || '19:00').split(':').map(Number);
 	return new Date(y, m - 1, d, hh, mm).getTime();
 }
+
+/** The first word of a name, for buttons that address someone: "Elena V." → "Elena". */
+export function firstName(name: string) {
+	return name.trim().split(/\s+/)[0] || name;
+}
+
+/** A count as a whole-number share of a total, or a dash when the total is zero. */
+export function shareOf(count: number, total: number) {
+	return total > 0 ? `${Math.round((count / total) * 100)}%` : '—';
+}

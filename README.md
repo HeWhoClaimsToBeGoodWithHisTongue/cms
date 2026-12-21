@@ -7,7 +7,7 @@ A private little black book: a single-user dating CRM that runs entirely on Clou
 - **Person**: photo, stage, notes, details, reminders, every date with them, and a history of stage moves and chats.
 - **Places**: every venue you've been to, who you took there and how it went. Duplicates are caught before they're saved, and a Tidy up screen links older dates to the places their titles name.
 - **Planning a date**: pick a place (saved, from Google Maps, or plain text), set an end time if you like, and get quiet notes about clashes, tight gaps between dates (with travel time), who else you've been there with, and how far it is from home.
-- **Board**: a drag-and-drop pipeline from Matched to Exclusive, with Ghosted and Ended as exits.
+- **Board**: a drag-and-drop pipeline from Matched to Exclusive, with Ghosted and Ended as exits. Ghosted records who went quiet (they ghosted you, or you ghosted them), and Stats counts each side separately.
 - **Calendar**: a month of dates and reminders, with an agenda for the selected day.
 - **Stats**: dates per month, ratings, the funnel, where matches come from, and the best company.
 - **Reminders**: fire before planned dates and after N quiet days, arriving live in any open tab.

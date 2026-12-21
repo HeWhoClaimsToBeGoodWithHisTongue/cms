@@ -26,7 +26,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { STAGES, sourceLabel, stageMeta, type Stage } from '@/lib/domain';
+import { STAGES, sourceLabel, stageLabel, type Stage } from '@/lib/domain';
 import { dayLabel, daysSince, sinceLabel } from '@/lib/client/format';
 import { keys, peopleQuery, upcomingOutingsQuery } from '@/lib/client/query';
 import { TONE_SWATCH } from '@/lib/tones';
@@ -274,7 +274,7 @@ function People() {
 											<span className="truncate font-semibold">{p.name}</span>
 										</span>
 										<span className="text-muted-foreground block truncate text-sm">
-											{stageMeta(p.stage).label} · {p.nextDate ? `Next date ${dayLabel(p.nextDate)}` : sourceLabel(p.source)}
+											{stageLabel(p.stage, p.ghostedBy)} · {p.nextDate ? `Next date ${dayLabel(p.nextDate)}` : sourceLabel(p.source)}
 										</span>
 									</span>
 									<span
@@ -351,7 +351,7 @@ function People() {
 												</span>
 											</a>
 										</td>
-										<td className="px-3 font-medium">{stageMeta(p.stage).label}</td>
+										<td className="px-3 font-medium">{stageLabel(p.stage, p.ghostedBy)}</td>
 										<td className="text-muted-foreground px-3">{sourceLabel(p.source)}</td>
 										<td className="px-3">
 											{p.vibe ? <MatchRating value={p.vibe} label="Spark" matchClassName="h-4 w-1.5" /> : <span className="text-muted-foreground">—</span>}

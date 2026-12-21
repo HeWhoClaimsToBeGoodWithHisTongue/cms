@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
-import type { OutingStatus, PersonEventKind, ReminderKind, Source, Stage, VenueProvider } from '../../lib/domain';
+import type { GhostedBy, OutingStatus, PersonEventKind, ReminderKind, Source, Stage, VenueProvider } from '../../lib/domain';
 
 // All timestamps are epoch milliseconds so they serialize cleanly to the client.
 // Calendar-only values (birthday, met on) are ISO `YYYY-MM-DD` strings.
@@ -20,6 +20,8 @@ export const people = sqliteTable(
 		photoKey: text('photo_key'),
 		source: text('source').$type<Source>().notNull().default('other'),
 		stage: text('stage').$type<Stage>().notNull().default('matched'),
+		/** In Ghosted: who went quiet. Null outside Ghosted, or when it hasn't been said. */
+		ghostedBy: text('ghosted_by').$type<GhostedBy>(),
 		/** Furthest forward stage ever reached, for the funnel. */
 		peakRank: integer('peak_rank').notNull().default(0),
 		/** Sort order within a pipeline column. */
@@ -136,6 +138,8 @@ export const personEvents = sqliteTable(
 		kind: text('kind').$type<PersonEventKind>().notNull(),
 		fromStage: text('from_stage').$type<Stage>(),
 		toStage: text('to_stage').$type<Stage>(),
+		/** On a move into Ghosted: who went quiet. */
+		ghostedBy: text('ghosted_by').$type<GhostedBy>(),
 		at: integer('at').notNull(),
 		createdAt: integer('created_at').notNull().default(now),
 	},

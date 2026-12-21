@@ -9,8 +9,8 @@ import { PersonAvatar } from '@/components/rolodex/PersonAvatar';
 import { StageTag } from '@/components/rolodex/StageTag';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart';
 import { Skeleton } from '@/components/ui/skeleton';
-import { sourceLabel, stageMeta } from '@/lib/domain';
-import { money } from '@/lib/client/format';
+import { sourceLabel, stageLabel, stageMeta } from '@/lib/domain';
+import { money, shareOf } from '@/lib/client/format';
 import { statsQuery } from '@/lib/client/query';
 import { cn } from '@/lib/utils';
 import type { Stats } from '@/server/services/stats';
@@ -83,10 +83,11 @@ function Kpis({ stats }: { stats: Stats }) {
 		},
 		{ label: 'Seeing now', value: t.datingNow, note: `${t.active} in play` },
 		{ label: 'Spent this year', value: money(t.spendThisYear), note: 'On dates marked as happened' },
+		{ label: 'They ghosted', value: shareOf(t.ghosted.them, t.everyone), note: 'Of everyone in the book' },
 		{
-			label: 'Ghost rate',
-			value: t.ghostRate == null ? '—' : `${Math.round(t.ghostRate * 100)}%`,
-			note: 'Of everyone in the book',
+			label: 'You ghosted',
+			value: shareOf(t.ghosted.me, t.everyone),
+			note: t.ghosted.unsaid > 0 ? `${t.ghosted.unsaid} more in Ghosted, not said who` : 'Of everyone in the book',
 		},
 	];
 	// A ledger, like Today's numbers: label left, figure right, hairline rows.
@@ -361,15 +362,28 @@ function StandingNow({ stats }: { stats: Stats }) {
 			table={
 				<DataTable
 					head={['Stage', 'People', 'Share']}
-					rows={stats.byStage.map((s) => [stageMeta(s.stage).label, s.count, total ? `${Math.round((s.count / total) * 100)}%` : '—'])}
+					rows={stats.byStage.map((s) => [
+						s.stage === 'ghosted' && !s.ghostedBy ? 'Ghosted, not said who' : stageLabel(s.stage, s.ghostedBy),
+						s.count,
+						total ? `${Math.round((s.count / total) * 100)}%` : '—',
+					])}
 				/>
 			}
 		>
 			<ul className="divide-y">
 				{stats.byStage.map((s) => (
 					<MeterRow
-						key={s.stage}
-						label={<StageTag stage={s.stage} />}
+						key={`${s.stage}:${s.ghostedBy ?? ''}`}
+						label={
+							s.stage === 'ghosted' && !s.ghostedBy ? (
+								<span className="inline-flex items-center gap-2">
+									<StageTag stage={s.stage} />
+									<span className="text-muted-foreground text-sm">not said who</span>
+								</span>
+							) : (
+								<StageTag stage={s.stage} ghostedBy={s.ghostedBy} />
+							)
+						}
 						value={s.count}
 						max={max}
 						figure={

@@ -111,8 +111,8 @@ export const server = {
 		}),
 		move: defineAction({
 			input: movePersonInput,
-			handler: async ({ id, stage, position }, context) => {
-				const person = (await people.movePerson(getDb(), id, stage, position)) ?? notFound('Person');
+			handler: async ({ id, stage, position, ghostedBy }, context) => {
+				const person = (await people.movePerson(getDb(), id, stage, position, ghostedBy)) ?? notFound('Person');
 				changed(context, ['people', 'reminders']);
 				return person;
 			},

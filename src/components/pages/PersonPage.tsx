@@ -20,6 +20,7 @@ import {
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppShell } from '@/components/app/AppShell';
 import { useQuickActions } from '@/components/app/QuickActions';
+import { ghostedToast, WhoWentQuiet } from '@/components/app/WhoWentQuiet';
 import { Matchbook } from '@/components/rolodex/Matchbook';
 import { MatchRating } from '@/components/rolodex/MatchRating';
 import { PersonAvatar } from '@/components/rolodex/PersonAvatar';
@@ -44,7 +45,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { STAGES, sourceLabel, stageMeta, type Stage } from '@/lib/domain';
+import { parseStageChoice, sourceLabel, STAGE_CHOICES, stageChoiceValue, stageLabel, stageMeta, type GhostedBy, type Stage } from '@/lib/domain';
 import { dayLabel, money, shortDate, sinceSentence, timeLabel, whenLabel } from '@/lib/client/format';
 import { useAppMutation } from '@/lib/client/mutations';
 import { placeLine } from '@/lib/client/place';
@@ -130,10 +131,17 @@ function Profile({ person }: { person: Person }) {
 		scopes: ['people', 'reminders'],
 		success: 'Logged. Nudge reset.',
 	});
-	const setStage = useAppMutation((stage: Stage) => actions.people.update.orThrow({ id: person.id, stage }), {
-		scopes: ['people', 'reminders'],
-		success: (_, stage) => `Moved to ${stageMeta(stage).label}`,
-	});
+	const setStage = useAppMutation(
+		({ stage, ghostedBy }: { stage: Stage; ghostedBy: GhostedBy | null }) =>
+			actions.people.update.orThrow({ id: person.id, stage, ghostedBy }),
+		{
+			scopes: ['people', 'reminders'],
+			success: (saved, { stage }) =>
+				stage === 'ghosted' && saved.ghostedBy
+					? ghostedToast(person.name, saved.ghostedBy)
+					: `Moved to ${stageLabel(saved.stage, saved.ghostedBy)}`,
+		},
+	);
 	const archive = useAppMutation(
 		(archived: boolean) => actions.people.archive.orThrow({ id: person.id, archived }),
 		{ scopes: ['people', 'reminders'], success: (_, archived) => (archived ? 'Archived' : 'Back in the book') },
@@ -206,20 +214,23 @@ function Profile({ person }: { person: Person }) {
 			</div>
 
 			<div className="flex flex-wrap items-center gap-2">
-				<Select value={person.stage} onValueChange={(v) => setStage.mutate(v as Stage)}>
+				<Select value={stageChoiceValue(person.stage, person.ghostedBy)} onValueChange={(v) => setStage.mutate(parseStageChoice(v))}>
 					<SelectTrigger
 						aria-label="Stage"
 						className={cn(
 							'min-w-36 border-transparent font-bold tracking-[0.06em] uppercase [&_svg]:!text-current',
 							TONE_CLASS[stageMeta(person.stage).tone],
+							// Only Ghosted-with-nothing-said shows the placeholder; keep it legible on the stock.
+							'data-placeholder:text-on-ash',
 						)}
 					>
-						<SelectValue />
+						{/* Ghosted with nobody's say-so has no choice of its own: it shows as plain Ghosted. */}
+						<SelectValue placeholder={stageLabel(person.stage)} />
 					</SelectTrigger>
 					<SelectContent>
-						{STAGES.map((s) => (
-							<SelectItem key={s.id} value={s.id}>
-								{s.label}
+						{STAGE_CHOICES.map((c) => (
+							<SelectItem key={c.value} value={c.value}>
+								{c.label}
 							</SelectItem>
 						))}
 					</SelectContent>
@@ -262,6 +273,10 @@ function Profile({ person }: { person: Person }) {
 					</DropdownMenuContent>
 				</DropdownMenu>
 			</div>
+
+			{person.stage === 'ghosted' && !person.ghostedBy && (
+				<WhoWentQuiet person={person} className="bg-card max-w-sm rounded-md border p-4" />
+			)}
 
 			<AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
 				<AlertDialogContent>
@@ -510,7 +525,7 @@ function describeEvent(e: PersonEvent): ReactNode {
 		case 'created':
 			return e.toStage ? (
 				<>
-					Added to the book as <StageTag stage={e.toStage} className="ml-1" />
+					Added to the book as <StageTag stage={e.toStage} ghostedBy={e.ghostedBy} className="ml-1" />
 				</>
 			) : (
 				'Added to the book'
@@ -518,7 +533,7 @@ function describeEvent(e: PersonEvent): ReactNode {
 		case 'stage':
 			return (
 				<>
-					Moved to <StageTag stage={e.toStage ?? 'matched'} className="ml-1" />
+					Moved to <StageTag stage={e.toStage ?? 'matched'} ghostedBy={e.ghostedBy} className="ml-1" />
 					{e.fromStage && <span className="text-muted-foreground ml-2">from {stageMeta(e.fromStage).label}</span>}
 				</>
 			);

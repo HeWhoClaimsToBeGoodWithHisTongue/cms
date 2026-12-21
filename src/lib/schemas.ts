@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { OUTING_STATUS_IDS, SOURCE_IDS, STAGE_IDS, TRAVEL_MODE_IDS, VENUE_PROVIDERS } from './domain';
+import { GHOSTED_BY_IDS, OUTING_STATUS_IDS, SOURCE_IDS, STAGE_IDS, TRAVEL_MODE_IDS, VENUE_PROVIDERS } from './domain';
 
 // Input schemas shared by Astro Actions (server validation) and TanStack Form (client validation).
 
@@ -17,6 +17,8 @@ const personBase = z.object({
 	nickname: optionalText(40),
 	source: z.enum(SOURCE_IDS),
 	stage: z.enum(STAGE_IDS),
+	/** Only kept while the stage is Ghosted. */
+	ghostedBy: z.enum(GHOSTED_BY_IDS).nullish(),
 	vibe: rating,
 	phone: optionalText(40),
 	instagram: optionalText(60),
@@ -36,6 +38,8 @@ export const movePersonInput = z.object({
 	id: z.string().min(1),
 	stage: z.enum(STAGE_IDS),
 	position: z.number(),
+	/** Moving into (or within) Ghosted: who went quiet. Left out, a move into Ghosted leaves it unsaid. */
+	ghostedBy: z.enum(GHOSTED_BY_IDS).nullish(),
 });
 
 const outingBase = z.object({

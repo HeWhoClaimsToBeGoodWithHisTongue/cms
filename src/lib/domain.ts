@@ -22,6 +22,64 @@ export function stageMeta(id: string) {
 	return STAGES.find((s) => s.id === id) ?? STAGES[0];
 }
 
+/** Who went quiet, for people in Ghosted. Null means nobody has said yet. */
+export const GHOSTED_BY = [
+	{ id: 'them', label: 'They ghosted', blurb: 'They went quiet on you' },
+	{ id: 'me', label: 'You ghosted', blurb: 'You went quiet on them' },
+] as const;
+export type GhostedBy = (typeof GHOSTED_BY)[number]['id'];
+export const GHOSTED_BY_IDS = GHOSTED_BY.map((g) => g.id) as [GhostedBy, ...GhostedBy[]];
+
+export function ghostedByMeta(id: string | null | undefined) {
+	return GHOSTED_BY.find((g) => g.id === id) ?? null;
+}
+
+/**
+ * Who went quiet once a change lands. Only Ghosted keeps an answer; left out of the
+ * change (`given` undefined), it stays as it was while the person stays in Ghosted.
+ * Shared so the board's optimistic card agrees with the server.
+ */
+export function ghostedByAfter(
+	current: { stage: string; ghostedBy: GhostedBy | null } | null,
+	stage: Stage,
+	given: GhostedBy | null | undefined,
+): GhostedBy | null {
+	if (stage !== 'ghosted') return null;
+	if (given !== undefined) return given;
+	return current?.stage === 'ghosted' ? current.ghostedBy : null;
+}
+
+/** A stage as people read it: Ghosted says who went quiet once that's known. */
+export function stageLabel(stage: string, ghostedBy?: string | null): string {
+	if (stage === 'ghosted') {
+		const who = ghostedByMeta(ghostedBy);
+		if (who) return who.label;
+	}
+	return stageMeta(stage).label;
+}
+
+/**
+ * Every place a person can stand, with Ghosted split in two so a menu or select
+ * always records who went quiet. `value` is a string key for selects.
+ */
+export type StageChoice = { value: string; stage: Stage; ghostedBy: GhostedBy | null; label: string; tone: Tone };
+export const STAGE_CHOICES: StageChoice[] = STAGES.flatMap((s): StageChoice[] =>
+	s.id === 'ghosted'
+		? GHOSTED_BY.map((g) => ({ value: `ghosted:${g.id}`, stage: s.id, ghostedBy: g.id, label: g.label, tone: s.tone }))
+		: [{ value: s.id, stage: s.id, ghostedBy: null, label: s.label, tone: s.tone }],
+);
+
+/** The select key for a stage. Ghosted without an answer has no choice of its own, so it's an empty string. */
+export function stageChoiceValue(stage: string, ghostedBy?: string | null): string {
+	if (stage !== 'ghosted') return stageMeta(stage).id;
+	return ghostedByMeta(ghostedBy) ? `ghosted:${ghostedBy}` : '';
+}
+
+export function parseStageChoice(value: string): { stage: Stage; ghostedBy: GhostedBy | null } {
+	const choice = STAGE_CHOICES.find((c) => c.value === value);
+	return choice ? { stage: choice.stage, ghostedBy: choice.ghostedBy } : { stage: stageMeta(value).id, ghostedBy: null };
+}
+
 export const SOURCES = [
 	{ id: 'hinge', label: 'Hinge' },
 	{ id: 'bumble', label: 'Bumble' },

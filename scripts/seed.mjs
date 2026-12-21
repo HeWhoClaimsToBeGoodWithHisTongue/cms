@@ -35,11 +35,11 @@ const people = [
 	{ name: 'Priya S.', stage: 'dating', peak: 2, source: 'raya', vibe: 4, met: -45, last: -4, nudge: 7, tags: ['jazz', 'early riser'], notes: 'Plays the double bass. Saturday gigs most weeks.' },
 	{ name: 'Sam O.', stage: 'matched', peak: 0, source: 'hinge', vibe: null, met: -3, last: -3, nudge: 4, tags: [], notes: null },
 	{ name: 'Noor A.', stage: 'talking', peak: 1, source: 'instagram', vibe: 4, met: -12, last: -1, nudge: 5, tags: ['film photography'], notes: 'Shoots on a Pentax. Wants to see the photography show.' },
-	{ name: 'Elena V.', stage: 'ghosted', peak: 2, source: 'tinder', vibe: 3, met: -120, last: -41, nudge: null, tags: [], notes: 'Three great dates, then nothing. Fair enough.' },
+	{ name: 'Elena V.', stage: 'ghosted', ghostedBy: 'them', peak: 2, source: 'tinder', vibe: 3, met: -120, last: -41, nudge: null, tags: [], notes: 'Three great dates, then nothing. Fair enough.' },
 	{ name: 'Kofi M.', stage: 'ended', peak: 2, source: 'work', vibe: 3, met: -240, last: -96, nudge: null, tags: ['runner'], notes: 'Ended on good terms. Still say hi at conferences.' },
 	{ name: 'Lucía F.', stage: 'matched', peak: 0, source: 'bumble', vibe: null, met: -6, last: -6, nudge: 4, tags: ['architect'], notes: null },
 	{ name: 'Ren T.', stage: 'talking', peak: 1, source: 'bar', vibe: 4, met: -8, last: -6, nudge: 5, tags: ['karaoke'], notes: 'Met at the quiz. Their team won. Rematch owed.' },
-	{ name: 'Imogen W.', stage: 'ghosted', peak: 1, source: 'hinge', vibe: 2, met: -80, last: -70, nudge: null, tags: [], notes: null },
+	{ name: 'Imogen W.', stage: 'ghosted', ghostedBy: 'me', peak: 1, source: 'hinge', vibe: 2, met: -80, last: -70, nudge: null, tags: [], notes: 'Lovely, but no spark. I let it fade instead of saying so.' },
 	{ name: 'Dev P.', stage: 'dating', peak: 2, source: 'gym', vibe: 3, met: -25, last: -11, nudge: 7, tags: ['bouldering'], notes: 'Same Tuesday bouldering slot.' },
 ].map((p, i) => ({ ...p, id: randomUUID(), position: i + 1 }));
 
@@ -129,7 +129,7 @@ for (const p of people) {
 		events.push({ personId: p.id, kind: 'stage', fromStage: path[i], toStage: stage, at: Math.round(when) });
 	});
 	if (p.stage === 'ghosted' || p.stage === 'ended') {
-		events.push({ personId: p.id, kind: 'stage', fromStage: path[path.length - 1], toStage: p.stage, at: last + 5 * DAY });
+		events.push({ personId: p.id, kind: 'stage', fromStage: path[path.length - 1], toStage: p.stage, ghostedBy: p.ghostedBy ?? null, at: last + 5 * DAY });
 	}
 	if (p.last > p.met) events.push({ personId: p.id, kind: 'contact', fromStage: null, toStage: null, at: last });
 }
@@ -163,8 +163,8 @@ const sql = [
 	'DELETE FROM people;',
 	...people.map(
 		(p) =>
-			`INSERT INTO people (id, name, source, stage, peak_rank, position, vibe, instagram, met_on, tags, notes, nudge_every_days, last_contacted_at, created_at, updated_at) VALUES (${[
-				p.id, p.name, p.source, p.stage, Math.max(p.peak, RANK[p.stage]), p.position, p.vibe, p.ig ?? null, isoDay(at(p.met, 12)), JSON.stringify(['sample', ...p.tags]), p.notes, p.nudge, at(p.last, 12), at(p.met, 12), now,
+			`INSERT INTO people (id, name, source, stage, ghosted_by, peak_rank, position, vibe, instagram, met_on, tags, notes, nudge_every_days, last_contacted_at, created_at, updated_at) VALUES (${[
+				p.id, p.name, p.source, p.stage, p.ghostedBy ?? null, Math.max(p.peak, RANK[p.stage]), p.position, p.vibe, p.ig ?? null, isoDay(at(p.met, 12)), JSON.stringify(['sample', ...p.tags]), p.notes, p.nudge, at(p.last, 12), at(p.met, 12), now,
 			].map(q).join(', ')});`,
 	),
 	...venues.map(
@@ -181,8 +181,8 @@ const sql = [
 	),
 	...events.map(
 		(e) =>
-			`INSERT INTO person_events (id, person_id, kind, from_stage, to_stage, at) VALUES (${[
-				randomUUID(), e.personId, e.kind, e.fromStage, e.toStage, e.at,
+			`INSERT INTO person_events (id, person_id, kind, from_stage, to_stage, ghosted_by, at) VALUES (${[
+				randomUUID(), e.personId, e.kind, e.fromStage, e.toStage, e.ghostedBy ?? null, e.at,
 			].map(q).join(', ')});`,
 	),
 	...reminders.map(

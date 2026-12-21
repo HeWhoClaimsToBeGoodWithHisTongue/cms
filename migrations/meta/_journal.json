@@ -15,6 +15,13 @@
       "when": 1797841487686,
       "tag": "0001_venues_history",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797862041781,
+      "tag": "0002_ghosted_by",
+      "breakpoints": true
     }
   ]
 }
