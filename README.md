@@ -108,18 +108,19 @@ Useful scripts:
 
 ## Deploy
 
+The live Worker is `cms`, deployed by Cloudflare Workers Builds from `main` (`npx cf deploy --prebuilt`). Its D1 database and KV namespaces already exist, so `cloudflare.config.ts` binds them by ID (`PRODUCTION`): a deploy attaches to the live data instead of provisioning new, empty resources, and Workers Builds aborts any deploy whose bindings differ from the live Worker's. If those resources are ever replaced, update the IDs there (and in `db:migrate:remote` in `package.json`).
+
+Deploys don't run database migrations. When a change adds a migration, apply it to the live database before (or right after) the deploy that needs it, with a Time Travel bookmark to roll back to:
+
 ```sh
 npx cf auth login
-npx cf deploy --secrets-file .secrets   # .secrets holds APP_PASSWORD=...
+npx cf d1 time-travel get-bookmark 92d36904-a289-4d2e-bb37-0737acf7047a
+npm run db:migrate:remote
 ```
 
-`cf deploy` provisions the D1 database, R2 bucket and KV namespaces on first deploy. Then apply migrations to the remote database, using the ID from `npx cf d1 list`:
+To deploy from your own machine instead: `npx cf deploy --secrets-file .secrets` (`.secrets` holds `APP_PASSWORD=...` and optionally `MAPS_API_KEY=...`).
 
-```sh
-npx cf d1 migrations apply <database-id>
-```
-
-Locally, D1 uses a fixed placeholder ID (see `LOCAL_D1_ID` in `cloudflare.config.ts`); production provisions by name.
+Locally, D1 uses a fixed placeholder ID (see `LOCAL_D1_ID` in `cloudflare.config.ts`) and KV is simulated, so nothing local touches production.
 
 ### Migrations without losing data
 
@@ -130,6 +131,8 @@ npx cf d1 time-travel get-bookmark <database-id>
 npx cf d1 migrations apply <database-id>
 # if anything looks wrong: npx cf d1 time-travel restore <database-id> --bookmark <bookmark>
 ```
+
+The production database ID is in `PRODUCTION.d1` in `cloudflare.config.ts`.
 
 Keep migrations additive: new tables, new nullable columns and new indexes. D1 always enforces foreign keys and `PRAGMA defer_foreign_keys` does not stop `ON DELETE CASCADE`, so a migration that rebuilds `people` or `outings` (which drizzle-kit generates for some changes) would silently delete every date and reminder hanging off them. Read each generated SQL file before applying it.
 

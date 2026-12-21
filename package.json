@@ -14,7 +14,7 @@
     "generate-types": "cf workers types",
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "cf d1 migrations apply 00000000-0000-4000-8000-00000000d1d1 --local",
-    "db:migrate:remote": "cf d1 migrations apply pioneer-cms",
+    "db:migrate:remote": "cf d1 migrations apply 92d36904-a289-4d2e-bb37-0737acf7047a",
     "db:seed:local": "node scripts/seed.mjs",
     "test": "vitest run",
     "rules:demo": "RULES_DEMO=1 vitest run tests/rules.scenarios.test.ts --reporter=verbose"
