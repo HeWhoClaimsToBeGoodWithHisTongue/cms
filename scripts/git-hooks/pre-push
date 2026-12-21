@@ -1,0 +1,16 @@
+#!/bin/sh
+# Changes reach the original repo only through reviewed pull requests (see CLAUDE.md).
+# Git calls this with the remote's name and URL before anything is pushed; a non-zero
+# exit stops the push. Enable with: git config core.hooksPath scripts/git-hooks
+
+url=$(printf '%s' "$2" | tr '[:upper:]' '[:lower:]')
+
+case "$url" in
+*hewhoclaimstobegoodwithhistongue/cms | *hewhoclaimstobegoodwithhistongue/cms.git | *hewhoclaimstobegoodwithhistongue/cms/)
+	echo "Push refused: $2 is the original repo, which only takes reviewed pull requests." >&2
+	echo "Push to your fork (origin) and open a pull request instead." >&2
+	exit 1
+	;;
+esac
+
+exit 0
