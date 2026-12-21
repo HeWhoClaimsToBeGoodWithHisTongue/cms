@@ -1,0 +1,245 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/work-sans";
+@import "@fontsource/anton";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+    --font-sans: 'Work Sans Variable', ui-sans-serif, system-ui, sans-serif;
+    /* Poster face: wordmark, venue titles, section heads. Never labels, inputs or numbers in tables. */
+    --font-display: 'Anton', 'Work Sans Variable', sans-serif;
+    --font-heading: var(--font-display);
+
+    --color-shell: var(--shell);
+    --color-shell-foreground: var(--shell-foreground);
+    --color-shell-muted: var(--shell-muted);
+    --color-shell-active: var(--shell-active);
+
+    /* Matchbook stocks. Each pairs with an on-* ink that passes AA. */
+    --color-tomato: var(--stock-tomato);
+    --color-on-tomato: var(--on-tomato);
+    --color-teal: var(--stock-teal);
+    --color-on-teal: var(--on-teal);
+    --color-mustard: var(--stock-mustard);
+    --color-on-mustard: var(--on-mustard);
+    --color-kraft: var(--stock-kraft);
+    --color-on-kraft: var(--on-kraft);
+    --color-ash: var(--stock-ash);
+    --color-on-ash: var(--on-ash);
+    --color-claret: var(--stock-claret);
+    --color-on-claret: var(--on-claret);
+    --color-ink: var(--stock-ink);
+    --color-on-ink: var(--on-ink);
+    --color-striker: var(--striker);
+    --color-striker-rib: var(--striker-rib);
+
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-chart-5: var(--chart-5);
+    --color-chart-4: var(--chart-4);
+    --color-chart-3: var(--chart-3);
+    --color-chart-2: var(--chart-2);
+    --color-chart-1: var(--chart-1);
+    --color-chart-accent: var(--chart-accent);
+    --color-chart-track: var(--chart-track);
+    --color-chart-line: var(--chart-line);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+    color-scheme: light;
+    --radius: 0.375rem;
+
+    /* Bone ground, paper cards, ink type. */
+    --background: #f2ece2;
+    --foreground: #211a17;
+    --card: #fbf8f3;
+    --card-foreground: #211a17;
+    --popover: #fbf8f3;
+    --popover-foreground: #211a17;
+    --primary: #4a1a1d;
+    --primary-foreground: #f4efe6;
+    --secondary: #e7ddcf;
+    --secondary-foreground: #211a17;
+    --muted: #e9e1d5;
+    --muted-foreground: #6e5f55;
+    --accent: #e7ddcf;
+    --accent-foreground: #211a17;
+    --destructive: #b8321f;
+    --border: #ddd2c3;
+    --input: #cfc1ae;
+    --ring: #1f6f78;
+
+    /* Oxblood shell: header, bottom bar, desktop rail. */
+    --shell: #4a1a1d;
+    --shell-foreground: #f4efe6;
+    --shell-muted: #c9a9a2;
+    --shell-active: #e5b33a;
+
+    --stock-tomato: #c2381f;
+    --on-tomato: #fff7e8;
+    --stock-teal: #1f6f78;
+    --on-teal: #f4efe6;
+    --stock-mustard: #e5b33a;
+    --on-mustard: #211a17;
+    --stock-kraft: #c4a47a;
+    --on-kraft: #211a17;
+    --stock-ash: #6b625c;
+    --on-ash: #ffffff;
+    --stock-claret: #7a2e33;
+    --on-claret: #f4efe6;
+    --stock-ink: #211a17;
+    --on-ink: #f4efe6;
+    --striker: #b08a5b;
+    --striker-rib: #8c6a42;
+
+    --chart-1: #c2381f;
+    --chart-2: #1f6f78;
+    --chart-3: #e5b33a;
+    --chart-4: #c4a47a;
+    --chart-5: #7a2e33;
+    /* Charts use one hue per view (validated: >= 4.5:1 on the card surface). */
+    --chart-accent: #c2381f;
+    --chart-track: color-mix(in oklab, #c2381f 18%, #fbf8f3);
+    --chart-line: #1f6f78;
+
+    --sidebar: #4a1a1d;
+    --sidebar-foreground: #f4efe6;
+    --sidebar-primary: #e5b33a;
+    --sidebar-primary-foreground: #211a17;
+    --sidebar-accent: #5e2428;
+    --sidebar-accent-foreground: #f4efe6;
+    --sidebar-border: #5e2428;
+    --sidebar-ring: #e5b33a;
+}
+
+.dark {
+    color-scheme: dark;
+    /* Warm soot for late nights; the shell keeps its oxblood. */
+    --background: #16110f;
+    --foreground: #f1e9dd;
+    --card: #211a17;
+    --card-foreground: #f1e9dd;
+    --popover: #251d1a;
+    --popover-foreground: #f1e9dd;
+    --primary: #e5b33a;
+    --primary-foreground: #211a17;
+    --secondary: #2c231f;
+    --secondary-foreground: #f1e9dd;
+    --muted: #2a211d;
+    --muted-foreground: #b3a496;
+    --accent: #2f2521;
+    --accent-foreground: #f1e9dd;
+    --destructive: #e36a52;
+    --border: #3a2e28;
+    --input: #4a3b33;
+    --ring: #4fa3ad;
+
+    --shell: #3a1417;
+    --shell-foreground: #f4efe6;
+    --shell-muted: #c9a9a2;
+    --shell-active: #e5b33a;
+
+    --striker: #8c6a42;
+    --striker-rib: #6b5032;
+
+    --chart-accent: #e36a52;
+    --chart-track: color-mix(in oklab, #e36a52 22%, #211a17);
+    --chart-line: #4fa3ad;
+
+    --sidebar: #3a1417;
+    --sidebar-foreground: #f4efe6;
+    --sidebar-primary: #e5b33a;
+    --sidebar-primary-foreground: #211a17;
+    --sidebar-accent: #4f1d21;
+    --sidebar-accent-foreground: #f4efe6;
+    --sidebar-border: #4f1d21;
+    --sidebar-ring: #e5b33a;
+}
+
+@layer base {
+    * {
+        @apply border-border outline-ring/50;
+    }
+    html {
+        @apply font-sans;
+        -webkit-tap-highlight-color: transparent;
+    }
+    body {
+        @apply bg-background text-foreground;
+        font-feature-settings: 'ss01';
+    }
+    ::selection {
+        background: color-mix(in oklab, var(--stock-mustard) 55%, transparent);
+        color: var(--foreground);
+    }
+    input,
+    textarea {
+        caret-color: var(--stock-tomato);
+    }
+    :focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 2px;
+    }
+    a {
+        text-underline-offset: 0.2em;
+    }
+    /* Thin, warm scrollbars on desktop. */
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--input) transparent;
+    }
+}
+
+@layer utilities {
+    /* Second printing ink inside a matchbook cover (set per stock by <Matchbook>). */
+    .text-ink-2 {
+        color: var(--ink-2, currentColor);
+    }
+    .tabular {
+        font-variant-numeric: tabular-nums;
+    }
+    /* The ribbed kraft edge of a matchbook. */
+    .striker {
+        background-color: var(--striker);
+        background-image: repeating-linear-gradient(0deg, transparent 0 3px, var(--striker-rib) 3px 5px);
+    }
+    .pb-safe {
+        padding-bottom: max(env(safe-area-inset-bottom), 0px);
+    }
+    .pt-safe {
+        padding-top: max(env(safe-area-inset-top), 0px);
+    }
+}

@@ -1,0 +1,71 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { loginThrottle, passwordConfigured, passwordMatches, safeNext } from '../server/auth';
+import { hub } from '../server/live';
+
+const next = safeNext(Astro.url.searchParams.get('next'));
+let error: string | null = null;
+
+if (await Astro.session?.get('authed')) return Astro.redirect(next);
+
+if (Astro.request.method === 'POST') {
+	const throttle = await loginThrottle(Astro.clientAddress);
+	const form = await Astro.request.formData();
+	const password = String(form.get('password') ?? '');
+
+	if (!passwordConfigured()) {
+		error = 'No passphrase is configured. Set APP_PASSWORD (in .dev.vars locally).';
+	} else if (throttle.blocked) {
+		error = 'Too many attempts. Try again in 15 minutes.';
+		Astro.response.status = 429;
+	} else if (await passwordMatches(password)) {
+		await throttle.reset();
+		await Astro.session?.regenerate();
+		Astro.session?.set('authed', true);
+		// Re-arm the reminder alarm (covers data loaded outside the app, like the seed script).
+		Astro.locals.cfContext.waitUntil(hub(Astro.locals.cfContext).reschedule());
+		return Astro.redirect(next, 303);
+	} else {
+		await throttle.fail();
+		error = 'That passphrase is not right.';
+		Astro.response.status = 401;
+	}
+}
+---
+
+<Layout title="Sign in">
+	<main class="bg-shell text-shell-foreground grid min-h-dvh place-items-center px-4 py-10">
+		<div class="w-full max-w-sm">
+			<div class="mb-8 flex flex-col items-center gap-4 text-center">
+				<img src="/favicon.svg" alt="" class="size-14" />
+				<div>
+					<h1 class="font-display text-[3.25rem] leading-none tracking-[0.04em] uppercase">Rolodex</h1>
+					<p class="text-shell-muted mt-2 text-sm">Your little black book. Private by design.</p>
+				</div>
+			</div>
+			<form method="post" class="bg-card text-card-foreground flex flex-col gap-4 rounded-md p-6 shadow-[0_20px_40px_-24px_rgb(0_0_0/0.6)]">
+				<label class="flex flex-col gap-2 text-sm font-medium" for="password">
+					Passphrase
+					<input
+						id="password"
+						name="password"
+						type="password"
+						autocomplete="current-password"
+						required
+						autofocus
+						class="border-input focus-visible:border-ring focus-visible:ring-ring/50 h-11 rounded-md border bg-transparent px-3 text-base outline-none focus-visible:ring-[3px]"
+						aria-invalid={error ? 'true' : undefined}
+						aria-describedby={error ? 'login-error' : undefined}
+					/>
+				</label>
+				{error && <p id="login-error" role="alert" class="text-destructive text-sm">{error}</p>}
+				<button
+					type="submit"
+					class="bg-mustard text-on-mustard hover:bg-mustard/85 h-11 rounded-md px-4 text-[0.95rem] font-semibold transition-colors"
+				>
+					Unlock the book
+				</button>
+			</form>
+		</div>
+	</main>
+</Layout>

@@ -1,0 +1,15 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="Not found">
+	<main class="grid min-h-dvh place-items-center px-4 text-center">
+		<div class="flex flex-col items-center gap-3">
+			<p class="font-display text-[3rem] leading-none tracking-[0.03em] uppercase">Not in the book</p>
+			<p class="text-muted-foreground max-w-[36ch] text-pretty">This page doesn't exist, or whoever was here has been deleted.</p>
+			<a href="/" class="bg-primary text-primary-foreground hover:bg-primary/90 mt-2 inline-flex h-10 items-center rounded-md px-4 text-sm font-medium">
+				Back to today
+			</a>
+		</div>
+	</main>
+</Layout>

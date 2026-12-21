@@ -1,0 +1,21 @@
+---
+import PeoplePage from '../../components/pages/PeoplePage';
+import AppFallback from '../../components/shell/AppFallback.astro';
+import Layout from '../../layouts/Layout.astro';
+import { keys } from '../../lib/client/query';
+import { prefetch } from '../../server/prefetch';
+import { listUpcomingOutings } from '../../server/services/outings';
+import { listPeople } from '../../server/services/people';
+
+const state = await prefetch(async (client, db) => {
+	const [people, upcoming] = await Promise.all([listPeople(db), listUpcomingOutings(db)]);
+	client.setQueryData(keys.people, people);
+	client.setQueryData(keys.upcomingOutings, upcoming);
+});
+---
+
+<Layout title="People">
+	<PeoplePage client:only="react" state={state}>
+		<AppFallback slot="fallback" />
+	</PeoplePage>
+</Layout>
