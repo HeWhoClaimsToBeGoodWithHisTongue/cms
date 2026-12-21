@@ -30,6 +30,21 @@ export const keys = {
 	activeReminders: ['reminders', 'active'] as const,
 	remindersRange: (from: number, to: number) => ['reminders', 'range', from, to] as const,
 	stats: ['stats'] as const,
+	venues: ['venues'] as const,
+	venue: (id: string) => ['venues', id] as const,
+	venueSuggestions: ['venues', 'suggestions'] as const,
+	settings: ['settings'] as const,
+	/** Under `outings` so any date change re-runs open checks. */
+	schedule: (input: ScheduleQueryInput) =>
+		['outings', 'check', input.startsAt, input.endsAt ?? null, input.venueId ?? null, input.personId ?? null, input.excludeId ?? null] as const,
+};
+
+export type ScheduleQueryInput = {
+	startsAt: number;
+	endsAt?: number | null;
+	venueId?: string | null;
+	personId?: string | null;
+	excludeId?: string | null;
 };
 
 export const tzOffset = () => -new Date().getTimezoneOffset();
@@ -60,3 +75,22 @@ export const remindersRangeQuery = (from: number, to: number) =>
 
 export const statsQuery = () =>
 	queryOptions({ queryKey: keys.stats, queryFn: () => actions.stats.get.orThrow({ tz: tzOffset() }) });
+
+export const venuesQuery = () => queryOptions({ queryKey: keys.venues, queryFn: () => actions.venues.list.orThrow() });
+
+export const venueQuery = (id: string) =>
+	queryOptions({ queryKey: keys.venue(id), queryFn: () => actions.venues.get.orThrow({ id }) });
+
+export const venueSuggestionsQuery = () =>
+	queryOptions({ queryKey: keys.venueSuggestions, queryFn: () => actions.venues.suggestions.orThrow() });
+
+export const settingsQuery = () =>
+	queryOptions({ queryKey: keys.settings, queryFn: () => actions.settings.get.orThrow(), staleTime: 5 * 60_000 });
+
+export const scheduleQuery = (input: ScheduleQueryInput) =>
+	queryOptions({
+		queryKey: keys.schedule(input),
+		queryFn: () => actions.outings.check.orThrow(input),
+		staleTime: 60_000,
+		placeholderData: (previous) => previous,
+	});

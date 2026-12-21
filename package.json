@@ -15,7 +15,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "cf d1 migrations apply 00000000-0000-4000-8000-00000000d1d1 --local",
     "db:migrate:remote": "cf d1 migrations apply pioneer-cms",
-    "db:seed:local": "node scripts/seed.mjs"
+    "db:seed:local": "node scripts/seed.mjs",
+    "test": "vitest run"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^15.0.0",
@@ -57,6 +58,7 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "drizzle-kit": "^0.31.11",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
   }
 }

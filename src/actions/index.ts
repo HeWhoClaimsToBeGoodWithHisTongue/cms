@@ -4,21 +4,34 @@ import { env } from 'cloudflare:workers';
 import { DAY_MS } from '../lib/domain';
 import {
 	idInput,
+	linkOutingsInput,
+	mergeVenuesInput,
 	movePersonInput,
 	outingInput,
 	outingPatch,
 	personInput,
 	personPatch,
+	placeDetailsInput,
+	placeSearchInput,
 	rangeInput,
 	reminderInput,
+	scheduleCheckInput,
+	settingsPatch,
+	venueCandidate,
+	venueInput,
+	venuePatch,
 } from '../lib/schemas';
-import { getDb } from '../server/db';
+import { getDb, type Db } from '../server/db';
 import type { Scope } from '../server/hub';
 import { issueLiveTicket, publish, readCachedStats, writeCachedStats } from '../server/live';
+import { getPlace, mapsEnabled, MapsError, searchPlaces } from '../server/maps';
 import * as outings from '../server/services/outings';
 import * as people from '../server/services/people';
 import * as reminders from '../server/services/reminders';
+import { checkSchedule } from '../server/services/schedule';
+import { getSettings, updateSettings } from '../server/services/settings';
 import { computeStats, type Stats } from '../server/services/stats';
+import * as venues from '../server/services/venues';
 
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const PHOTO_TYPES: Record<string, string> = {
@@ -37,6 +50,37 @@ function changed(context: ActionAPIContext, scopes: Scope[], reschedule = true) 
 
 function notFound(what: string): never {
 	throw new ActionError({ code: 'NOT_FOUND', message: `${what} not found` });
+}
+
+function badRequest(message: string): never {
+	throw new ActionError({ code: 'BAD_REQUEST', message });
+}
+
+/** Google errors become readable action errors instead of 500s. */
+async function maps<T>(work: () => Promise<T>): Promise<T> {
+	try {
+		return await work();
+	} catch (err) {
+		if (err instanceof MapsError) {
+			const code = err.status === 429 ? 'TOO_MANY_REQUESTS' : err.status === 503 ? 'SERVICE_UNAVAILABLE' : 'BAD_GATEWAY';
+			throw new ActionError({ code, message: err.message });
+		}
+		throw err;
+	}
+}
+
+async function assertVenue(db: Db, venueId: string | null | undefined) {
+	if (venueId && !(await venues.findVenue(db, venueId))) notFound('Place');
+}
+
+/** A patch may move only the start or only the end, so check the pair as it will be saved. */
+async function assertOutingTimes(db: Db, id: string, patch: { startsAt?: number; endsAt?: number | null }) {
+	if (patch.startsAt === undefined && patch.endsAt === undefined) return;
+	const current = await db.query.outings.findFirst({ where: (o, { eq }) => eq(o.id, id) });
+	if (!current) notFound('Date');
+	const start = patch.startsAt ?? current.startsAt;
+	const end = patch.endsAt !== undefined ? patch.endsAt : current.endsAt;
+	if (end != null && end <= start) badRequest('The end time has to be after the start');
 }
 
 export const server = {
@@ -143,16 +187,21 @@ export const server = {
 		create: defineAction({
 			input: outingInput,
 			handler: async (input, context) => {
-				const outing = await outings.createOuting(getDb(), input);
-				changed(context, ['outings', 'people', 'reminders']);
+				const db = getDb();
+				await assertVenue(db, input.venueId);
+				const outing = await outings.createOuting(db, input);
+				changed(context, ['outings', 'people', 'reminders', 'venues']);
 				return outing;
 			},
 		}),
 		update: defineAction({
 			input: outingPatch,
 			handler: async ({ id, ...patch }, context) => {
-				const outing = (await outings.updateOuting(getDb(), id, patch)) ?? notFound('Date');
-				changed(context, ['outings', 'people', 'reminders']);
+				const db = getDb();
+				await assertVenue(db, patch.venueId);
+				await assertOutingTimes(db, id, patch);
+				const outing = (await outings.updateOuting(db, id, patch)) ?? notFound('Date');
+				changed(context, ['outings', 'people', 'reminders', 'venues']);
 				return outing;
 			},
 		}),
@@ -160,8 +209,16 @@ export const server = {
 			input: idInput,
 			handler: async ({ id }, context) => {
 				await outings.deleteOuting(getDb(), id);
-				changed(context, ['outings', 'people', 'reminders']);
+				changed(context, ['outings', 'people', 'reminders', 'venues']);
 				return { id };
+			},
+		}),
+		/** Clashes, travel between neighbouring dates, and who you've brought to this place. */
+		check: defineAction({
+			input: scheduleCheckInput,
+			handler: async (input) => {
+				const db = getDb();
+				return checkSchedule(db, input, await getSettings(db));
 			},
 		}),
 	},
@@ -204,6 +261,110 @@ export const server = {
 				await reminders.deleteReminder(getDb(), id);
 				changed(context, ['reminders']);
 				return { id };
+			},
+		}),
+	},
+
+	venues: {
+		list: defineAction({
+			handler: () => venues.listVenues(getDb()),
+		}),
+		get: defineAction({
+			input: idInput,
+			handler: async ({ id }) => (await venues.getVenueDetail(getDb(), id)) ?? notFound('Place'),
+		}),
+		create: defineAction({
+			input: venueInput,
+			handler: async (input, context) => {
+				const venue = await venues.createVenue(getDb(), input);
+				changed(context, ['venues'], false);
+				return venue;
+			},
+		}),
+		update: defineAction({
+			input: venuePatch,
+			handler: async ({ id, ...patch }, context) => {
+				const venue = (await venues.updateVenue(getDb(), id, patch)) ?? notFound('Place');
+				changed(context, ['venues', 'outings'], false);
+				return venue;
+			},
+		}),
+		remove: defineAction({
+			input: idInput,
+			handler: async ({ id }, context) => {
+				(await venues.deleteVenue(getDb(), id)) ?? notFound('Place');
+				changed(context, ['venues', 'outings', 'people'], false);
+				return { id };
+			},
+		}),
+		merge: defineAction({
+			input: mergeVenuesInput,
+			handler: async ({ sourceId, targetId }, context) => {
+				if (sourceId === targetId) badRequest('Pick a different place to merge into');
+				const venue = (await venues.mergeVenues(getDb(), sourceId, targetId)) ?? notFound('Place');
+				changed(context, ['venues', 'outings', 'people'], false);
+				return venue;
+			},
+		}),
+		duplicates: defineAction({
+			input: venueCandidate,
+			handler: ({ excludeId, ...candidate }) => venues.duplicatesFor(getDb(), candidate, excludeId),
+		}),
+		suggestions: defineAction({
+			handler: () => venues.suggestVenues(getDb()),
+		}),
+		link: defineAction({
+			input: linkOutingsInput,
+			handler: async ({ venueId, outingIds }, context) => {
+				const db = getDb();
+				await assertVenue(db, venueId);
+				const linked = await venues.linkOutings(db, venueId, outingIds);
+				changed(context, ['venues', 'outings', 'people'], false);
+				return { linked };
+			},
+		}),
+	},
+
+	/** Google Maps lookups, proxied so the key never reaches the browser. */
+	places: {
+		search: defineAction({
+			input: placeSearchInput,
+			handler: ({ q, sessionToken, near }) => maps(() => searchPlaces(q, sessionToken, near)),
+		}),
+		/**
+		 * Resolves a suggestion into a venue candidate. Returns the saved venue if this
+		 * Google place is already in the book, plus any saved places it might duplicate.
+		 */
+		details: defineAction({
+			input: placeDetailsInput,
+			handler: async ({ placeId, sessionToken, name }) => {
+				const place = await maps(() => getPlace(placeId, { sessionToken }));
+				const candidate = {
+					name,
+					address: place.address,
+					area: place.area,
+					lat: place.lat,
+					lng: place.lng,
+					provider: 'google' as const,
+					providerPlaceId: place.placeId,
+				};
+				const matches = await venues.duplicatesFor(getDb(), candidate);
+				const existing = matches.find((m) => m.level === 'same')?.venue ?? null;
+				return { candidate, existing, duplicates: matches.filter((m) => m.level !== 'same') };
+			},
+		}),
+	},
+
+	settings: {
+		get: defineAction({
+			handler: async () => ({ ...(await getSettings(getDb())), mapsEnabled: mapsEnabled() }),
+		}),
+		update: defineAction({
+			input: settingsPatch,
+			handler: async (patch, context) => {
+				const next = await updateSettings(getDb(), patch);
+				changed(context, ['settings', 'outings'], false);
+				return { ...next, mapsEnabled: mapsEnabled() };
 			},
 		}),
 	},

@@ -1,24 +1,18 @@
-import { and, asc, desc, eq, gte, lte } from 'drizzle-orm';
+import { and, asc, desc, eq, getTableColumns, gte, lte } from 'drizzle-orm';
 import type { OutingInput } from '../../lib/schemas';
 import type { Db } from '../db';
-import { outings, people, type Outing } from '../db/schema';
+import { outings, people, venues, type Outing } from '../db/schema';
 import { clearOutingReminders, syncNudge, syncOutingReminder } from './reminders';
 
-export type OutingWithPerson = Outing & { personName: string; personPhotoKey: string | null };
+/** The saved place's name and area, for one-line labels. Null when the date has no venue. */
+export type OutingPlace = { venueName: string | null; venueArea: string | null };
+export type OutingWithPerson = Outing & OutingPlace & { personName: string; personPhotoKey: string | null };
+
+export const placeColumns = { venueName: venues.name, venueArea: venues.area };
 
 const withPerson = {
-	id: outings.id,
-	personId: outings.personId,
-	title: outings.title,
-	startsAt: outings.startsAt,
-	location: outings.location,
-	status: outings.status,
-	rating: outings.rating,
-	spend: outings.spend,
-	notes: outings.notes,
-	remindMinutesBefore: outings.remindMinutesBefore,
-	createdAt: outings.createdAt,
-	updatedAt: outings.updatedAt,
+	...getTableColumns(outings),
+	...placeColumns,
 	personName: people.name,
 	personPhotoKey: people.photoKey,
 };
@@ -28,6 +22,7 @@ export async function listOutingsInRange(db: Db, from: number, to: number): Prom
 		.select(withPerson)
 		.from(outings)
 		.innerJoin(people, eq(people.id, outings.personId))
+		.leftJoin(venues, eq(venues.id, outings.venueId))
 		.where(and(gte(outings.startsAt, from), lte(outings.startsAt, to)))
 		.orderBy(asc(outings.startsAt));
 }
@@ -41,6 +36,7 @@ export async function listUpcomingOutings(db: Db, now = Date.now(), limit = 30):
 		.select(withPerson)
 		.from(outings)
 		.innerJoin(people, eq(people.id, outings.personId))
+		.leftJoin(venues, eq(venues.id, outings.venueId))
 		.where(and(eq(outings.status, 'planned'), gte(outings.startsAt, now - 3 * 86_400_000)))
 		.orderBy(asc(outings.startsAt))
 		.limit(limit);
@@ -51,6 +47,7 @@ export async function listRecentOutings(db: Db, limit = 8): Promise<OutingWithPe
 		.select(withPerson)
 		.from(outings)
 		.innerJoin(people, eq(people.id, outings.personId))
+		.leftJoin(venues, eq(venues.id, outings.venueId))
 		.where(eq(outings.status, 'done'))
 		.orderBy(desc(outings.startsAt))
 		.limit(limit);

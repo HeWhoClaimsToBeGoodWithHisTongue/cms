@@ -54,4 +54,35 @@ export const OUTING_STATUS_IDS = OUTING_STATUSES.map((s) => s.id) as [OutingStat
 export const REMINDER_KINDS = ['outing', 'nudge', 'custom'] as const;
 export type ReminderKind = (typeof REMINDER_KINDS)[number];
 
+/** Things that happen to a person over time, kept as their history. */
+export const PERSON_EVENT_KINDS = ['created', 'stage', 'contact', 'archived', 'unarchived'] as const;
+export type PersonEventKind = (typeof PERSON_EVENT_KINDS)[number];
+
+/** Where a venue's pin came from. Google pins are refreshed (their coordinates may only be cached 30 days). */
+export const VENUE_PROVIDERS = ['google', 'device', 'manual'] as const;
+export type VenueProvider = (typeof VENUE_PROVIDERS)[number];
+
+/**
+ * How you get about. `kmh` is a rough door-to-door city speed used when Google
+ * can't be asked (no key, no pin, or the request failed).
+ */
+export const TRAVEL_MODES = [
+	{ id: 'drive', label: 'Car', google: 'DRIVE', kmh: 24 },
+	{ id: 'two_wheeler', label: 'Two-wheeler', google: 'TWO_WHEELER', kmh: 26 },
+	{ id: 'transit', label: 'Public transport', google: 'TRANSIT', kmh: 15 },
+	{ id: 'walk', label: 'Walking', google: 'WALK', kmh: 4.8 },
+] as const;
+export type TravelMode = (typeof TRAVEL_MODES)[number]['id'];
+export const TRAVEL_MODE_IDS = TRAVEL_MODES.map((m) => m.id) as [TravelMode, ...TravelMode[]];
+
+export function travelModeMeta(id: string) {
+	return TRAVEL_MODES.find((m) => m.id === id) ?? TRAVEL_MODES[0];
+}
+
+/** How long a date lasts when it has no end time. */
+export const DEFAULT_DATE_MINUTES = 120;
+/** Slack added on top of travel time before two dates count as too close. */
+export const TRAVEL_BUFFER_MINUTES = 15;
+
 export const DAY_MS = 86_400_000;
+export const MINUTE_MS = 60_000;

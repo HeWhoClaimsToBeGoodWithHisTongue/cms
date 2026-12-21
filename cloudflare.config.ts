@@ -28,6 +28,9 @@ export default defineConfig((ctx) => ({
 			CACHE: bindings.kv(),
 			// The passphrase used to sign in. Set it in .dev.vars locally.
 			APP_PASSWORD: bindings.secret(),
+			// Google Maps Platform key (Places API (New) + Routes API). Optional: without it,
+			// places are typed or pinned by hand and travel times are rough estimates.
+			MAPS_API_KEY: bindings.secret(),
 		},
 		exports: {
 			// Schedules reminder alarms and fans live updates out to open tabs.

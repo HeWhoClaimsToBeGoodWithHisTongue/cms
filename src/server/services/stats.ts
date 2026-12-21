@@ -18,6 +18,13 @@ export type Stats = {
 	funnel: { stage: Stage; count: number }[];
 	monthly: { month: string; dates: number; avgRating: number | null }[];
 	topRated: { id: string; name: string; photoKey: string | null; stage: Stage; avgRating: number; dates: number }[];
+	places: {
+		/** Saved places. */
+		saved: number;
+		/** Places you've taken more than one person to. */
+		shared: number;
+		top: { id: string; name: string; area: string | null; dates: number; people: number; avgRating: number | null }[];
+	};
 };
 
 const DATING_RANK = STAGES.find((s) => s.id === 'dating')!.rank;
@@ -32,7 +39,7 @@ export async function computeStats(db: Db, tzOffsetMinutes: number, now = Date.n
 	const local = (col: string) => sql.raw(`(${col} / 1000 + ${shift})`);
 	const localNow = Math.floor(now / 1000) + shift;
 
-	const [totals, byStage, bySource, funnelRows, monthly, topRated] = await Promise.all([
+	const [totals, byStage, bySource, funnelRows, monthly, topRated, placeTotals, topPlaces] = await Promise.all([
 		db.get<{
 			active: number;
 			datingNow: number;
@@ -79,6 +86,20 @@ export async function computeStats(db: Db, tzOffsetMinutes: number, now = Date.n
 			where o.status = 'done' and o.rating is not null and p.archived_at is null
 			group by p.id order by avgRating desc, dates desc limit 5
 		`),
+		db.get<{ saved: number; shared: number }>(sql`
+			select
+				(select count(*) from venues) as saved,
+				(select count(*) from (
+					select venue_id from outings where venue_id is not null and status != 'cancelled'
+					group by venue_id having count(distinct person_id) >= 2
+				)) as shared
+		`),
+		db.all<Stats['places']['top'][number]>(sql`
+			select v.id, v.name, v.area, count(o.id) as dates, count(distinct o.person_id) as people,
+				round(avg(case when o.status = 'done' then o.rating end), 2) as avgRating
+			from venues v join outings o on o.venue_id = v.id and o.status != 'cancelled'
+			group by v.id order by dates desc, people desc, v.name limit 5
+		`),
 	]);
 
 	const stageCounts = new Map(byStage.map((r) => [r.stage, r.count]));
@@ -103,6 +124,7 @@ export async function computeStats(db: Db, tzOffsetMinutes: number, now = Date.n
 		funnel,
 		monthly: fillMonths(monthly, localNow),
 		topRated,
+		places: { saved: placeTotals?.saved ?? 0, shared: placeTotals?.shared ?? 0, top: topPlaces },
 	};
 }
 

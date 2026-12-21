@@ -1,8 +1,10 @@
-import { and, asc, desc, eq, isNull, max } from 'drizzle-orm';
+import { and, asc, desc, eq, getTableColumns, isNull, max } from 'drizzle-orm';
 import { stageMeta, type Stage } from '../../lib/domain';
 import type { PersonInput } from '../../lib/schemas';
 import type { Db } from '../db';
-import { outings, people, type Person } from '../db/schema';
+import { outings, people, venues, type Person } from '../db/schema';
+import { listPersonEvents, recordEvent } from './history';
+import { placeColumns } from './outings';
 import { listRemindersForPerson, syncNudge } from './reminders';
 
 export async function listPeople(db: Db, opts: { includeArchived?: boolean } = {}): Promise<Person[]> {
@@ -20,11 +22,17 @@ export async function findPerson(db: Db, id: string): Promise<Person | undefined
 export async function getPersonDetail(db: Db, id: string) {
 	const person = await findPerson(db, id);
 	if (!person) return null;
-	const [timeline, personReminders] = await Promise.all([
-		db.select().from(outings).where(eq(outings.personId, id)).orderBy(desc(outings.startsAt)),
+	const [timeline, personReminders, events] = await Promise.all([
+		db
+			.select({ ...getTableColumns(outings), ...placeColumns })
+			.from(outings)
+			.leftJoin(venues, eq(venues.id, outings.venueId))
+			.where(eq(outings.personId, id))
+			.orderBy(desc(outings.startsAt)),
 		listRemindersForPerson(db, id),
+		listPersonEvents(db, id),
 	]);
-	return { person, outings: timeline, reminders: personReminders };
+	return { person, outings: timeline, reminders: personReminders, events };
 }
 
 async function endOfColumn(db: Db, stage: Stage) {
@@ -50,6 +58,7 @@ export async function createPerson(db: Db, input: PersonInput): Promise<Person> 
 			lastContactedAt: Date.now(),
 		})
 		.returning();
+	await recordEvent(db, { personId: person.id, kind: 'created', toStage: person.stage, at: person.createdAt });
 	await syncNudge(db, person);
 	return person;
 }
@@ -69,6 +78,7 @@ export async function updatePerson(db: Db, id: string, patch: Partial<PersonInpu
 		})
 		.where(eq(people.id, id))
 		.returning();
+	if (stageChanged) await recordEvent(db, { personId: id, kind: 'stage', fromStage: current.stage, toStage: person.stage });
 	if (stageChanged || 'nudgeEveryDays' in patch) await syncNudge(db, person);
 	return person;
 }
@@ -82,7 +92,10 @@ export async function movePerson(db: Db, id: string, stage: Stage, position: num
 		.set({ stage, position, peakRank: peakFor(stage, current.peakRank), updatedAt: Date.now() })
 		.where(eq(people.id, id))
 		.returning();
-	if (stage !== current.stage) await syncNudge(db, person);
+	if (stage !== current.stage) {
+		await recordEvent(db, { personId: id, kind: 'stage', fromStage: current.stage, toStage: stage });
+		await syncNudge(db, person);
+	}
 	return person;
 }
 
@@ -93,17 +106,21 @@ export async function logContact(db: Db, id: string, at = Date.now()): Promise<P
 		.where(eq(people.id, id))
 		.returning();
 	if (!person) return null;
+	await recordEvent(db, { personId: id, kind: 'contact', at });
 	await syncNudge(db, person);
 	return person;
 }
 
 export async function setArchived(db: Db, id: string, archived: boolean): Promise<Person | null> {
+	const current = await findPerson(db, id);
+	if (!current) return null;
 	const [person] = await db
 		.update(people)
 		.set({ archivedAt: archived ? Date.now() : null, updatedAt: Date.now() })
 		.where(eq(people.id, id))
 		.returning();
 	if (!person) return null;
+	if ((current.archivedAt != null) !== archived) await recordEvent(db, { personId: id, kind: archived ? 'archived' : 'unarchived' });
 	await syncNudge(db, person);
 	return person;
 }

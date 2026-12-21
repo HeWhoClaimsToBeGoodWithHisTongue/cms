@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { OUTING_STATUS_IDS, SOURCE_IDS, STAGE_IDS } from './domain';
+import { OUTING_STATUS_IDS, SOURCE_IDS, STAGE_IDS, TRAVEL_MODE_IDS, VENUE_PROVIDERS } from './domain';
 
 // Input schemas shared by Astro Actions (server validation) and TanStack Form (client validation).
 
@@ -42,17 +42,28 @@ const outingBase = z.object({
 	personId: z.string().min(1, 'Who is it with?'),
 	title: z.string().trim().min(1, 'What are you doing?').max(120),
 	startsAt: z.number().int().positive(),
+	endsAt: z.number().int().positive().nullish(),
 	location: optionalText(160),
+	venueId: z.string().min(1).nullish(),
 	status: z.enum(OUTING_STATUS_IDS),
 	rating,
 	spend: z.number().min(0).max(1_000_000).nullish(),
 	notes: optionalText(5000),
 	remindMinutesBefore: z.number().int().min(0).max(10_080).nullish(),
 });
-export const outingInput = outingBase.extend({ status: outingBase.shape.status.default('planned') });
+const endsAfterStart = (o: { startsAt?: number; endsAt?: number | null }) =>
+	o.endsAt == null || o.startsAt == null || o.endsAt > o.startsAt;
+const endsAfterStartIssue = { message: 'The end time has to be after the start', path: ['endsAt'] };
+
+export const outingInput = outingBase
+	.extend({ status: outingBase.shape.status.default('planned') })
+	.refine(endsAfterStart, endsAfterStartIssue);
 export type OutingInput = z.infer<typeof outingInput>;
 
-export const outingPatch = outingBase.partial().extend({ id: z.string().min(1) });
+export const outingPatch = outingBase
+	.partial()
+	.extend({ id: z.string().min(1) })
+	.refine(endsAfterStart, endsAfterStartIssue);
 
 export const reminderInput = z.object({
 	personId: z.string().min(1).nullish(),
@@ -66,3 +77,78 @@ export const rangeInput = z.object({
 });
 
 export const idInput = z.object({ id: z.string().min(1) });
+
+const latitude = z.number().min(-90).max(90);
+const longitude = z.number().min(-180).max(180);
+
+const venueBase = z.object({
+	name: z.string().trim().min(1, 'Name the place').max(120),
+	address: optionalText(240),
+	area: optionalText(80),
+	lat: latitude.nullish(),
+	lng: longitude.nullish(),
+	provider: z.enum(VENUE_PROVIDERS).nullish(),
+	providerPlaceId: z.string().trim().min(1).max(300).nullish(),
+	category: optionalText(60),
+	notes: optionalText(2000),
+});
+const pinComplete = (v: { lat?: number | null; lng?: number | null }) => (v.lat == null) === (v.lng == null);
+const pinIssue = { message: 'A pin needs both latitude and longitude', path: ['lat'] };
+
+export const venueInput = venueBase.refine(pinComplete, pinIssue);
+export type VenueInput = z.infer<typeof venueInput>;
+export const venuePatch = venueBase.partial().extend({ id: z.string().min(1) }).refine(pinComplete, pinIssue);
+
+/** Just enough of a venue to look for duplicates before saving it. */
+export const venueCandidate = z.object({
+	name: z.string().trim().min(1).max(120),
+	lat: latitude.nullish(),
+	lng: longitude.nullish(),
+	provider: z.enum(VENUE_PROVIDERS).nullish(),
+	providerPlaceId: z.string().max(300).nullish(),
+	excludeId: z.string().nullish(),
+});
+
+export const mergeVenuesInput = z.object({ sourceId: z.string().min(1), targetId: z.string().min(1) });
+export const linkOutingsInput = z.object({
+	venueId: z.string().min(1),
+	outingIds: z.array(z.string().min(1)).min(1).max(200),
+});
+
+const point = z.object({ lat: latitude, lng: longitude });
+
+export const placeSearchInput = z.object({
+	q: z.string().trim().min(2).max(120),
+	sessionToken: z.uuid(),
+	near: point.nullish(),
+});
+export const placeDetailsInput = z.object({
+	placeId: z.string().trim().min(1).max(300),
+	sessionToken: z.uuid().nullish(),
+	/** The suggestion's main text; Place Details' own name field costs a pricier SKU. */
+	name: z.string().trim().min(1).max(120),
+});
+
+export const homeBase = z.object({
+	label: z.string().trim().min(1).max(120),
+	lat: latitude,
+	lng: longitude,
+	provider: z.enum(VENUE_PROVIDERS),
+	providerPlaceId: z.string().max(300).nullish(),
+	geocodedAt: z.number().int().nullish(),
+});
+export type HomeBase = z.infer<typeof homeBase>;
+
+export const settingsPatch = z.object({
+	home: homeBase.nullable().optional(),
+	travelMode: z.enum(TRAVEL_MODE_IDS).optional(),
+	dateMinutes: z.number().int().min(15).max(24 * 60).optional(),
+});
+
+export const scheduleCheckInput = z.object({
+	startsAt: z.number().int().positive(),
+	endsAt: z.number().int().positive().nullish(),
+	venueId: z.string().min(1).nullish(),
+	personId: z.string().min(1).nullish(),
+	excludeId: z.string().min(1).nullish(),
+});

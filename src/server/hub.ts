@@ -8,7 +8,7 @@ export type HubEvent =
 	| { type: 'reminders'; reminders: ReminderWithPerson[] };
 
 /** Which client caches a change affects. Mirrors the TanStack Query key roots. */
-export type Scope = 'people' | 'outings' | 'reminders' | 'stats';
+export type Scope = 'people' | 'outings' | 'reminders' | 'stats' | 'venues' | 'settings';
 
 /**
  * One instance per app (addressed by name "owner").

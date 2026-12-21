@@ -1,5 +1,7 @@
 import { handle } from '@astrojs/cloudflare/handler';
+import { getDb } from './server/db';
 import { redeemLiveTicket } from './server/live';
+import { refreshGooglePins } from './server/services/pins';
 
 export { ReminderHub } from './server/hub';
 
@@ -19,7 +21,9 @@ export default {
 		return handle(request, env, ctx);
 	},
 
-	async scheduled(_controller, _env, ctx) {
+	async scheduled(_controller, env, ctx) {
 		ctx.waitUntil(ctx.exports.ReminderHub.getByName('owner').reschedule());
+		// Google pins may only be cached for 30 days; refresh the ones getting old.
+		ctx.waitUntil(refreshGooglePins(getDb(env.DB)));
 	},
 } satisfies ExportedHandler<Env>;
