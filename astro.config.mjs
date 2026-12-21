@@ -16,7 +16,7 @@ export default defineConfig({
 	env: {
 		schema: {
 			// ISO 4217 code used to show money (date spend). Set at build time.
-			PUBLIC_CURRENCY: envField.string({ context: 'client', access: 'public', default: 'USD' }),
+			PUBLIC_CURRENCY: envField.string({ context: 'client', access: 'public', default: 'INR' }),
 		},
 	},
 	security: {

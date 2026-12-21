@@ -57,7 +57,7 @@ npm run db:seed:local      # optional: fictional people, dates and places (wipes
 npm run dev
 ```
 
-Open the URL it prints and sign in with your passphrase. Money is shown in US dollars unless you set `PUBLIC_CURRENCY` (an ISO code such as `GBP`, `EUR` or `INR`) when you run or build: `PUBLIC_CURRENCY=GBP npm run build`. Local D1, R2, KV and Durable Object state lives in `.cloudflare/state`.
+Open the URL it prints and sign in with your passphrase. Money is shown in Indian rupees unless you set `PUBLIC_CURRENCY` (an ISO code such as `USD`, `GBP` or `EUR`) when you run or build: `PUBLIC_CURRENCY=USD npm run build`. Local D1, R2, KV and Durable Object state lives in `.cloudflare/state`.
 
 Useful scripts:
 
