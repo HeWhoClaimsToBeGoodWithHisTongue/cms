@@ -419,10 +419,11 @@ function UsualSpots({ stats }: { stats: Stats }) {
 				places.shared ? `, ${places.shared} you've been to with more than one person` : ''
 			}.`
 		: 'The places you keep going back to.';
+	// Counted like Best company: only dates that happened.
 	return (
-		<ChartCard title="Usual spots" description={summary}>
+		<ChartCard title="Usual spots" description={`${summary} Counting dates that happened.`}>
 			{places.top.length === 0 ? (
-				<p className="text-muted-foreground text-sm">Pick a place when you plan a date and your regulars show up here.</p>
+				<p className="text-muted-foreground text-sm">Pick a place when you plan a date. Once a few have happened, your regulars show up here.</p>
 			) : (
 				<ol className="divide-y">
 					{places.top.map((p) => (

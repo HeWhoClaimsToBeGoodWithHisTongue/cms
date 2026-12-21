@@ -269,7 +269,7 @@ Charts use one hue per view: chart-accent for bars and fills, a pale mix of the 
 
 Phone first. Main content sits in a column with 16px side gutters (24px at sm, 32px at md), 20px top padding and 128px bottom padding on phones to clear the fixed 64px bottom bar and safe area. The mobile header is a sticky 56px oxblood bar with the wordmark at left and the reminder bell and mustard add button at right.
 
-At md (768px) the bottom bar and header give way to a sticky 240px oxblood rail (wordmark, five nav items, theme switch, "Lock the book"), and content caps at 72rem. Page titles and the bell and add buttons move into the content header.
+At md (768px) the bottom bar and header give way to a sticky 240px oxblood rail (wordmark, six nav items, "Home & travel", theme switch, "Lock the book"), and content caps at 72rem. Page titles and the bell and add buttons move into the content header.
 
 Today is a single column on phones and two columns at lg (1024px): the main column plus a 20rem aside for stats. Sections stack with a 32px gap; heads sit 12px above their content. Kept covers run in a three-column grid (four at sm and xl) with 12px gaps.
 
@@ -323,8 +323,8 @@ Sturdy and plain; the colour does the talking.
 - **Error:** destructive border and ring at 20%.
 
 ### Navigation
-- **Phone:** a fixed 64px oxblood bottom bar with five evenly spaced items (Today, People, Board, Calendar, Stats), 22px Lucide icons over 11px semibold labels. Resting items are dusk; the active item is mustard with a heavier stroke.
-- **Desktop:** the 240px oxblood rail. Items are 40px rows with an 18px icon and 0.95rem medium label; active rows get the raised oxblood fill and mustard text.
+- **Phone:** a fixed 64px oxblood bottom bar with five evenly spaced items (Today, People, Board, Calendar, Stats), 22px Lucide icons over 11px semibold labels. Resting items are dusk; the active item is mustard with a heavier stroke. Places shares the People tab: a 48px two-way People | Places switch (bone-muted track, paper-card active segment) sits at the top of both screens, and the People tab stays lit on Places.
+- **Desktop:** the 240px oxblood rail, with Places after People. Items are 40px rows with an 18px icon and 0.95rem medium label; active rows get the raised oxblood fill and mustard text.
 
 ### Matchbook Cover (signature)
 A date printed as a matchbook. Flat stock (one of the five cover stocks: tomato, teal, mustard, ink, kraft) in its paired ink, venue title in Anton, a person line in Work Sans, a time stamp in the second ink, and the ribbed striker down the right edge. Three sizes: large (20px padding, 2.5rem title) for the next date, medium (16px, 1.75rem), small (12px, 1.25rem title in second ink) for kept dates. A paper footer can hang below the cover for its own controls (a rating, a "Rate" action). The whole cover is the link or button, with an inset focus ring. Past or cancelled dates dim to 70% opacity at half saturation.

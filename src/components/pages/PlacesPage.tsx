@@ -13,7 +13,7 @@ import {
 	useTable,
 	type SortingState,
 } from '@tanstack/react-table';
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight, House, MapPinPlus, Search, Sparkles } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight, House, Link2, MapPinPlus, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { AppShell } from '@/components/app/AppShell';
 import { useQuickActions } from '@/components/app/QuickActions';
@@ -117,12 +117,19 @@ function Places() {
 
 			{waiting > 0 && (
 				<a href="/places/tidy" className="bg-card hover:bg-muted active:bg-muted flex items-center gap-3 rounded-md border px-4 py-3 transition-colors">
-					<Sparkles className="text-muted-foreground size-5 shrink-0" />
+					<Link2 className="text-muted-foreground size-5 shrink-0" />
 					<span className="min-w-0 flex-1 text-pretty">
 						<span className="block font-semibold">
-							{waiting} {waiting === 1 ? 'date names a place' : 'dates name places'} you haven't saved
+							<span className="sm:hidden">
+								Link {waiting} {waiting === 1 ? 'date' : 'dates'} to places
+							</span>
+							<span className="max-sm:hidden">
+								{waiting} {waiting === 1 ? 'date names a place' : 'dates name places'} you haven't saved
+							</span>
 						</span>
-						<span className="text-muted-foreground block text-sm">Save each place once and every date there joins up.</span>
+						<span className="text-muted-foreground block text-sm max-sm:hidden">
+							Save each place once and every date there joins up.
+						</span>
 					</span>
 					<ChevronRight className="text-muted-foreground size-5 shrink-0" />
 				</a>
@@ -206,12 +213,12 @@ function Places() {
 								<a href={`/places/${v.id}`} className="active:bg-muted flex items-center gap-3 px-4 py-3">
 									<span className="min-w-0 flex-1">
 										<span className="block truncate font-semibold">{v.name}</span>
-										<span className="text-muted-foreground block truncate text-sm">
-											{[v.area, visitsLine(v)].filter(Boolean).join(' · ')}
+										<span className="text-muted-foreground block text-sm text-pretty">
+											{[v.area, visitsLine(v)].filter(Boolean).join(SEP)}
 										</span>
 									</span>
 									<span className="text-muted-foreground shrink-0 text-right text-sm font-semibold tabular">
-										{v.nextAt ? dayLabel(v.nextAt) : v.lastAt ? sinceLabel(v.lastAt, now) : '—'}
+										{v.nextAt ? nextLabel(v.nextAt) : v.lastAt ? sinceLabel(v.lastAt, now) : '—'}
 									</span>
 								</a>
 							</li>
@@ -278,7 +285,7 @@ function Places() {
 										<td className="px-3 text-right font-semibold tabular">{v.dateCount}</td>
 										<td className="px-3 text-right tabular">{v.peopleCount}</td>
 										<td className="text-muted-foreground px-3 text-right tabular">
-											{v.nextAt ? `Next ${dayLabel(v.nextAt)}` : v.lastAt ? sinceLabel(v.lastAt, now) : '—'}
+											{v.nextAt ? nextLabel(v.nextAt) : v.lastAt ? sinceLabel(v.lastAt, now) : '—'}
 										</td>
 										<td className="px-3 pr-4">
 											{v.avgRating ? (
@@ -301,8 +308,17 @@ function Places() {
 	);
 }
 
+/** A dot that wraps with the words before it, never starting a line. */
+const SEP = '\u00a0· ';
+
+/** "Tonight" and "Tomorrow" already say it's ahead; anything later gets "Next". */
+function nextLabel(ms: number) {
+	const label = dayLabel(ms);
+	return ['Tonight', 'Today', 'Tomorrow'].includes(label) ? label : `Next ${label}`;
+}
+
 function visitsLine(v: VenueSummary) {
 	if (!v.dateCount) return 'No dates yet';
-	const dates = `${v.dateCount} ${v.dateCount === 1 ? 'date' : 'dates'}`;
-	return v.peopleCount > 1 ? `${dates} with ${v.peopleCount} people` : dates;
+	const dates = `${v.dateCount}\u00a0${v.dateCount === 1 ? 'date' : 'dates'}`;
+	return v.peopleCount > 1 ? `${dates}${SEP}${v.peopleCount}\u00a0people` : dates;
 }

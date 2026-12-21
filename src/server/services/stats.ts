@@ -21,7 +21,7 @@ export type Stats = {
 	places: {
 		/** Saved places. */
 		saved: number;
-		/** Places you've taken more than one person to. */
+		/** Places you've been to with more than one person (dates that happened). */
 		shared: number;
 		top: { id: string; name: string; area: string | null; dates: number; people: number; avgRating: number | null }[];
 	};
@@ -90,14 +90,14 @@ export async function computeStats(db: Db, tzOffsetMinutes: number, now = Date.n
 			select
 				(select count(*) from venues) as saved,
 				(select count(*) from (
-					select venue_id from outings where venue_id is not null and status != 'cancelled'
+					select venue_id from outings where venue_id is not null and status = 'done'
 					group by venue_id having count(distinct person_id) >= 2
 				)) as shared
 		`),
 		db.all<Stats['places']['top'][number]>(sql`
 			select v.id, v.name, v.area, count(o.id) as dates, count(distinct o.person_id) as people,
-				round(avg(case when o.status = 'done' then o.rating end), 2) as avgRating
-			from venues v join outings o on o.venue_id = v.id and o.status != 'cancelled'
+				round(avg(o.rating), 2) as avgRating
+			from venues v join outings o on o.venue_id = v.id and o.status = 'done'
 			group by v.id order by dates desc, people desc, v.name limit 5
 		`),
 	]);

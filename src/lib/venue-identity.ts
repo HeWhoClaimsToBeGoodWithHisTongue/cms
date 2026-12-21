@@ -100,7 +100,8 @@ export const MATCH_RULES = {
 } as const;
 
 function metres(d: number) {
-	return d < 1000 ? `${Math.round(d)} m` : `${(d / 1000).toFixed(1)} km`;
+	// Non-breaking space: "7 m" never wraps between the number and the unit.
+	return d < 1000 ? `${Math.round(d)}\u00a0m` : `${(d / 1000).toFixed(1)}\u00a0km`;
 }
 
 /** Whether `candidate` looks like `existing`, and how sure we are. Null means "different place". */

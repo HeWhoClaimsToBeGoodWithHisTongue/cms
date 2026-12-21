@@ -53,17 +53,18 @@ export function estimateTravel(meters: number, mode: TravelMode): { minutes: num
 }
 
 export function distanceLabel(meters: number): string {
-	if (meters < 950) return `${Math.max(10, Math.round(meters / 10) * 10)} m`;
-	if (meters < 9_950) return `${(meters / 1000).toFixed(1)} km`;
-	return `${Math.round(meters / 1000)} km`;
+	// Non-breaking spaces keep a number on the same line as its unit.
+	if (meters < 950) return `${Math.max(10, Math.round(meters / 10) * 10)}\u00a0m`;
+	if (meters < 9_950) return `${(meters / 1000).toFixed(1)}\u00a0km`;
+	return `${Math.round(meters / 1000)}\u00a0km`;
 }
 
 export function durationLabel(minutes: number): string {
 	if (minutes < 1) return 'under a minute';
-	if (minutes < 60) return `${Math.round(minutes)} min`;
+	if (minutes < 60) return `${Math.round(minutes)}\u00a0min`;
 	const h = Math.floor(minutes / 60);
 	const m = Math.round(minutes % 60);
-	return m === 0 ? `${h} hr` : `${h} hr ${m} min`;
+	return m === 0 ? `${h}\u00a0hr` : `${h}\u00a0hr ${m}\u00a0min`;
 }
 
 /** A Google Maps link that opens the place (by place ID when we have one). */

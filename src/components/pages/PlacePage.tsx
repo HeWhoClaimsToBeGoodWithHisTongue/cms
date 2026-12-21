@@ -258,7 +258,7 @@ function Details({ venue, visits, fromHome }: { venue: Venue; visits: VenueVisit
 		<section>
 			<h2 className="font-display mb-3 text-xl tracking-[0.05em] uppercase">The details</h2>
 			<dl className="bg-card divide-y rounded-md border">
-				<Fact label="Dates here">
+				<Fact label="Visits">
 					<span className="tabular">{datesSummary(visits)}</span>
 				</Fact>
 				<Fact label="People">

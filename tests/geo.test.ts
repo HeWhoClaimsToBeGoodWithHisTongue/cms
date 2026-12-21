@@ -38,12 +38,13 @@ describe('estimateTravel', () => {
 
 describe('labels', () => {
 	it('formats distance and duration', () => {
-		expect(distanceLabel(340)).toBe('340 m');
-		expect(distanceLabel(1240)).toBe('1.2 km');
-		expect(distanceLabel(15_400)).toBe('15 km');
-		expect(durationLabel(25)).toBe('25 min');
-		expect(durationLabel(60)).toBe('1 hr');
-		expect(durationLabel(95)).toBe('1 hr 35 min');
+		const nb = '\u00a0';
+		expect(distanceLabel(340)).toBe(`340${nb}m`);
+		expect(distanceLabel(1240)).toBe(`1.2${nb}km`);
+		expect(distanceLabel(15_400)).toBe(`15${nb}km`);
+		expect(durationLabel(25)).toBe(`25${nb}min`);
+		expect(durationLabel(60)).toBe(`1${nb}hr`);
+		expect(durationLabel(95)).toBe(`1${nb}hr 35${nb}min`);
 	});
 });
 
